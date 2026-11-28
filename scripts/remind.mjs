@@ -51,4 +51,46 @@ for (const u of users.docs) {
     if (e.code === 'messaging/registration-token-not-registered' || e.code === 'messaging/invalid-argument') await ref.update({ on: false });
   }
 }
-console.log(`checked ${users.size} users, sent ${sent} reminders`);
+// ---- reaction pings: bundled every run, quiet 11 pm – 8 am ----
+const EMO = { fire: '🔥', clap: '🙌', flex: '💪', lol: '😂', gem: '💎', flag: '🚩' };
+let rxSent = 0;
+for (const u of users.docs) {
+  const ref = db.doc(`users/${u.id}/private/push`);
+  const snap = await ref.get();
+  if (!snap.exists) continue;
+  const p = snap.data();
+  if (!p.on || !p.token || p.reactPings === false) continue;
+  if (!p.lastReactPing) { await ref.update({ lastReactPing: Date.now() }); continue; }
+  let hour; try { hour = localParts(p.tz || 'America/Toronto').hour; } catch { hour = localParts('America/Toronto').hour; }
+  if (hour >= 23 || hour < 8) continue;
+  const crews = Array.isArray(u.data().crews) ? u.data().crews : [];
+  const hits = [];
+  for (const cid of crews) {
+    const members = await db.collection(`crews/${cid}/members`).get();
+    if (!members.docs.some(m => m.id === u.id)) continue;
+    for (const m of members.docs) {
+      if (m.id === u.id) continue;
+      const rx = await db.collection(`crews/${cid}/members/${m.id}/reacts`).where('o', '==', u.id).get();
+      for (const d of rx.docs) {
+        const x = d.data();
+        if ((x.at || 0) > p.lastReactPing && x.lastOn && x[x.lastOn] === true) hits.push({ who: m.data().name || 'Someone', e: EMO[x.lastOn] || '', tid: x.tid, at: x.at });
+      }
+    }
+  }
+  if (!hits.length) continue;
+  hits.sort((a, b) => b.at - a.at);
+  let body;
+  if (hits.length === 1) {
+    const t = await db.doc(`users/${u.id}/tasks/${hits[0].tid}`).get();
+    const name = t.exists ? String(t.data().t || '').slice(0, 60) : 'your task';
+    body = `${hits[0].who} ${hits[0].e} “${name}”`;
+  } else {
+    body = `${hits.length} new reactions on your board: ${[...new Set(hits.map(h => h.e))].join(' ')}`;
+  }
+  try {
+    await admin.messaging().send({ token: p.token, notification: { title: '.eXe', body }, webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_URL + 'icon-192.png', tag: 'exe-reactions' } } });
+    rxSent++;
+  } catch (e) { console.warn('rx push failed', u.id, e.code); }
+  await ref.update({ lastReactPing: Math.max(...hits.map(h => h.at)) });
+}
+console.log(`checked ${users.size} users, sent ${sent} reminders, ${rxSent} reaction pings`);

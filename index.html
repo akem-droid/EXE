@@ -422,7 +422,8 @@ function react(k,field){
   const id=`${k.u}~${k.id}`,path=crewPath('reacts/'+id);
   w(path,async()=>{const cur=Object.assign({fire:false,clap:false,flex:false,lol:false,gem:false,flag:false},(raw.reacts.get(ME)||new Map()).get(id)||{});
     const was=cur[field]===true;cur[field]=!was;if(field==='gem')cur.gemAt=cur.gem?NOW():0;
-    await db.doc(path).set({o:k.u,tid:k.id,d:k.d,fire:!!cur.fire,clap:!!cur.clap,flex:!!cur.flex,lol:!!cur.lol,gem:!!cur.gem,gemAt:num(cur.gemAt),flag:!!cur.flag});
+    const at=was?num(cur.at):NOW(),lastOn=was?str(cur.lastOn,8):field;
+    await db.doc(path).set({o:k.u,tid:k.id,d:k.d,fire:!!cur.fire,clap:!!cur.clap,flex:!!cur.flex,lol:!!cur.lol,gem:!!cur.gem,gemAt:num(cur.gemAt),flag:!!cur.flag,at,lastOn});
     if(field==='flag'&&!was)toast('Flagged: everyone can see it')})}
 function setVote(v){if(!CID)return;const p=`crews/${CID}/members/${ME}`;w(p,()=>db.doc(p).update({vote:v}))}
 function saveCrews(list){myCrews=[...new Set(list)].slice(0,12);const p=`users/${ME}`;return w(p,()=>db.doc(p).update({crews:myCrews}))}
@@ -457,7 +458,16 @@ function follow(uid){if(subs.has(uid))return;const list=[db.collection(`users/${
   subs.set(uid,list)}
 function unfollow(uid){(subs.get(uid)||[]).forEach(f=>f());subs.delete(uid);for(const m of [raw.tasks,raw.days,raw.reacts,raw.noms,raw.hof])m.delete(uid)}
 async function resolveNames(){}
-let rT=null;function refresh(){clearTimeout(rT);rT=setTimeout(()=>{build();if(!anySheetOpen())render();schedule()},60)}
+const RXE={fire:'🔥',clap:'🙌',flex:'💪',lol:'😂',gem:'💎',flag:'🚩'};let awayDone=false,awayT=null;
+function awayCheck(){
+  if(awayDone||phase!=='ready'||!CID)return;clearTimeout(awayT);
+  awayT=setTimeout(()=>{if(awayDone)return;awayDone=true;
+    let seen=0;try{seen=+(localStorage.getItem('exe-rx-seen-'+ME)||0)}catch(e){}
+    const hits=[];for(const [r,m] of raw.reacts){if(r===ME)continue;for(const [,x] of m){if(x.o!==ME||num(x.at)<=seen||!x.lastOn||x[x.lastOn]!==true)continue;hits.push({r,e:RXE[x.lastOn]||'',at:num(x.at)})}}
+    try{localStorage.setItem('exe-rx-seen-'+ME,String(NOW()))}catch(e){}
+    if(!seen||!hits.length)return;hits.sort((a,b)=>b.at-a.at);
+    const parts=hits.slice(0,3).map(h=>`${h.e} from ${name(h.r)}`);toast(`While you were away: ${parts.join(', ')}${hits.length>3?` +${hits.length-3} more`:''}`)},2500)}
+let rT=null;function refresh(){clearTimeout(rT);rT=setTimeout(()=>{build();if(!anySheetOpen())render();schedule();awayCheck()},60)}
 const anySheetOpen=()=>document.querySelector('.sheet.open');
 function dropCrew(){crewSubs.forEach(f=>f());crewSubs=[];for(const id of [...subs.keys()])unfollow(id);raw.members.clear();crewDoc=null;OWNER=false}
 function resetLive(){dropCrew();meSubs.forEach(f=>f());meSubs=[];raw.mine=new Map();raw.recent=[];myCrews=[];CID=null;build()}
@@ -590,7 +600,7 @@ const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),standalone=matchMedia('(d
 const hourLbl=h=>`${((h+11)%12)+1} ${h<12?'am':'pm'}`;
 function remindRow(){
   if(!VAPID_KEY||VAPID_KEY.startsWith('__'))return '';
-  if(push&&push.on)return `<p class="remind">🔔 Reminder on · ${hourLbl(push.hour)} if your board isn’t done · <button class="lnk" id="remPick">change</button> · <button class="lnk" id="remOff">turn off</button></p>${pushPick?pickRow():''}`;
+  if(push&&push.on)return `<p class="remind">🔔 Reminder on · ${hourLbl(push.hour)} if your board isn’t done · <button class="lnk" id="remPick">change</button> · <button class="lnk" id="remOff">turn off</button><br>💬 Reaction pings ${push.reactPings===false?'off':'on'} · <button class="lnk" id="rxPing">${push.reactPings===false?'turn on':'turn off'}</button></p>${pushPick?pickRow():''}`;
   if(isIOS&&!standalone)return '<p class="remind">🔔 Want an evening nudge? On iPhone, add .eXe to your Home Screen first (Safari → Share → Add to Home Screen), then open it from there.</p>';
   return `<p class="remind"><button class="lnk" id="remPick">🔔 Remind me in the evening if my board isn’t done</button></p>${pushPick?pickRow():''}`}
 const pickRow=()=>`<div class="again">${[18,19,20,21,22].map(h=>`<button class="ag" data-remh="${h}">${hourLbl(h)}</button>`).join('')}</div>`;
@@ -606,6 +616,7 @@ async function enableReminder(hour){
     push={on:true,hour,tz,token,updated:NOW()};await db.doc(`users/${ME}/private/push`).set(push);
     pushPick=false;toast(`🔔 Reminder set for ${hourLbl(hour)}`);render()
   }catch(e){console.warn(e);toast('Couldn’t switch on reminders')}finally{pushBusy=false}}
+async function toggleReactPings(){push=Object.assign({},push||{},{reactPings:push&&push.reactPings===false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast(push.reactPings?'Reaction pings on':'Reaction pings off');render()}
 async function disableReminder(){push=Object.assign({},push||{},{on:false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast('Reminder off');render()}
 
 function vToday(){
@@ -753,6 +764,7 @@ document.addEventListener('click',e=>{
   if(t.id==='signB')return signIn();
   if(t.id==='remPick'){pushPick=!pushPick;render();return}
   if(t.id==='remOff')return disableReminder();
+  if(t.id==='rxPing')return toggleReactPings();
   if(t.dataset.remh)return enableReminder(+t.dataset.remh);
   if(t.id==='joinB')return joinCrew();
   if(t.id==='skipInv'){inviteCid=inviteCode='';phase='ready';render();return}
