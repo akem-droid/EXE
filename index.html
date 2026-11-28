@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content=".eXe">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>.eXe — execute today</title>
+<meta name="description" content=".eXe: the to-do app for procrastinators. Tomorrow doesn’t exist. Your crew is watching.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;900&family=Kalam:wght@400;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: blunt, competitive, a little cheeky — a crew keeping each other honest.
+   IDEA: a dry-erase whiteboard with today's date at the top; done = a red marker strike.
+   PICTURE: the board itself, handwritten tasks, marker strikes, difficulty pips.
+   COLOUR and TYPE: white board on graphite frame, marker blue ink, strike red. Archivo 900 + Kalam handwriting + Inter UI.
+   LAYOUT: one phone column, sticky header with score, bottom tab bar, sheet for rating. */
+:root{color-scheme:light;--green:#13a052;
+--bg:#ffffff;--board:#ffffff;--ink:#141414;
+--muted:#6b6b68;--line:#e1e1dc;--blue:#1740ff;
+--red:#e2321f;--chip:#f1f1ee;--gold:#b07800}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html{background:#ffffff}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px calc(96px + env(safe-area-inset-bottom))}
+header{position:sticky;top:0;z-index:5;background:var(--bar,var(--bg));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:calc(10px + env(safe-area-inset-top)) 14px 10px}
+.hd{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.logo{font:900 30px/1 Archivo,sans-serif;letter-spacing:-.02em}.logo b{color:var(--green);font-weight:900}
+.hd .sp{flex:1}
+.score{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15}
+.score strong{font:900 22px Archivo,sans-serif}.score small{font-size:13px;color:var(--muted)}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:var(--chip);font-size:13px;font-weight:600;white-space:nowrap}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--gold);font-style:normal}
+.board{background:none;padding:14px 2px 10px;margin-top:2px}
+.date{font:900 clamp(26px,7vw,36px)/1.05 Archivo,sans-serif;margin:0}
+.sub{color:var(--muted);font-size:14px;margin:4px 0 12px}
+.prog{height:8px;border-radius:9px;background:var(--chip);overflow:hidden;margin-bottom:14px}.prog span{display:block;height:100%;background:var(--blue);transition:width .4s}
+form.add{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+form.add input{flex:1 1 200px;font:16px Inter,sans-serif;padding:11px 2px;border-radius:0;border:0;border-bottom:2px solid var(--line);background:transparent;color:var(--ink);min-height:44px}
+form.add select{font:15px Inter;padding:0 10px;border-radius:10px;border:0;background:var(--chip);color:var(--ink);min-height:44px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--board);font-weight:600}
+ul.tasks{list-style:none;margin:6px 0 0;padding:0}
+.task{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px dashed var(--line)}
+.task:last-child{border-bottom:0}
+.x{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--ink);display:grid;place-items:center;font:900 18px Archivo;margin-top:2px}
+.x:hover{background:var(--chip)}
+.task.done .x{background:var(--green);border-color:var(--green);color:#fff}
+.task.missed .x{border-style:dashed;color:var(--muted);border-color:var(--muted)}
+.body{flex:1}
+.tt{font:400 20px/1.3 Kalam,cursive;color:var(--blue);overflow-wrap:anywhere}
+.done .tt{color:var(--green);text-decoration:line-through;text-decoration-color:var(--green);text-decoration-thickness:3px}
+.missed .tt{color:var(--muted)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px;font-size:13px;color:var(--muted)}
+.pips{display:inline-flex;gap:3px;align-items:center}.pips i{width:10px;height:10px;border-radius:2px;background:var(--line)}.pips i.on{background:var(--green)}
+.pts{font-weight:700;color:var(--ink)}.done .pts{color:var(--green)}
+.flag{color:var(--red);font-weight:600}
+.lnk{font-size:13px;color:var(--muted);text-decoration:underline;padding:4px 0;min-height:28px}
+.reacts{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.rx{min-height:34px;min-width:44px;padding:0 9px;border-radius:999px;background:var(--chip);font-size:14px;display:inline-flex;align-items:center;gap:4px}
+.rx.on{outline:2px solid var(--blue)}
+.rx.fl.on{outline-color:var(--red)}
+h2{font:900 22px/1.1 Archivo,sans-serif;margin:26px 0 8px}
+h3{font:700 16px Archivo,sans-serif;margin:16px 0 4px;color:var(--muted)}
+.empty{font:400 19px Kalam,cursive;color:var(--muted);padding:14px 0}
+.crewhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;text-align:left;min-height:56px;padding:8px 2px;background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0}
+.crewhd .car{font:900 18px Archivo;color:var(--red);width:14px}
+h2:has(.crewhd){margin:12px 0 6px}
+.crewhd .nm{font:900 24px Archivo,sans-serif}
+.crewhd .sp{flex:1}
+.crewstat{font-size:14px;color:var(--muted)}
+.seg{display:flex;background:var(--chip);border-radius:12px;padding:4px;gap:4px;margin:10px 0 14px}
+.seg button{flex:1;min-height:40px;border-radius:9px;font-weight:600;font-size:15px}
+.seg button.on{background:var(--board);box-shadow:0 1px 3px #0002}
+.rank{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
+.rank:last-child{border-bottom:0}
+.rank .n{font:900 26px Archivo;color:var(--muted)}.rank.first .n{color:var(--gold)}
+.rank .who{font-weight:600}.rank .p{font:900 22px Archivo;text-align:right;white-space:nowrap}
+.tro{width:22px;height:22px;vertical-align:-4px;margin-left:6px}
+.rank .bar{grid-column:2/4;height:6px;border-radius:6px;background:var(--chip);overflow:hidden}.rank .bar span{display:block;height:100%;background:var(--blue)}
+.me .who::after{content:" (you)";color:var(--muted);font-weight:400}
+.big{font:900 clamp(40px,12vw,60px)/1 Archivo,sans-serif;margin:6px 0}
+.ladder{list-style:none;padding:0;margin:10px 0 0}
+.ladder li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line);font-size:15px}
+.ladder li span:last-child{white-space:nowrap;color:var(--muted)}
+.ladder li.got{font-weight:600}.ladder li.got span:first-child::before{content:"✓ ";color:var(--red)}
+.ladder li.cur{color:var(--blue)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bar,var(--bg));-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs div{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav.tabs button{min-height:58px;font-size:12px;line-height:1.15;text-align:center;padding:0 2px;font-weight:600;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+nav.tabs button b{font:900 18px Archivo}
+nav.tabs button.on{color:var(--ink)}nav.tabs button.on b{color:var(--green)}
+.sheet{position:fixed;inset:0;z-index:10;background:#0008;display:none;align-items:flex-end;justify-content:center}
+.sheet.open{display:flex}
+.sheet .pn{background:var(--board);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h4{font:900 24px/1.1 Archivo;margin:0 0 4px}
+.sheet .q{font:400 19px Kalam;color:var(--blue);margin:0 0 14px;overflow-wrap:anywhere}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:12px;background:var(--chip);min-height:64px}
+.opt:hover{filter:brightness(.96)}
+.opt b{font:900 32px Archivo;color:var(--red);text-align:center}
+.opt small{display:block;color:var(--muted);font-size:13px}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--board);padding:10px 16px;border-radius:999px;font-weight:600;opacity:0;transition:.25s;z-index:12;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.rc{display:flex;gap:10px;align-items:center;margin-top:6px;font-size:14px;color:var(--muted)}
+.rc img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+.hofl{margin-top:6px;font-size:13px;color:var(--muted)}.hofl.got{color:var(--gold);font-weight:700}
+.hofb{margin-top:8px;min-height:44px;padding:0 14px;border-radius:10px;background:#fbf1d6;color:var(--gold);font-weight:700}
+.hof{padding:12px 0;margin:4px 0;border-bottom:1px dashed var(--line)}.hof:last-of-type{border-bottom:0}.hof .tt{color:var(--gold)}.hof.race .tt{color:var(--blue)}.hof .meta{margin:6px 0}.rx.lock{opacity:.7}
+.hof img{width:100%;max-height:320px;object-fit:cover;border-radius:8px;margin-bottom:8px}
+.hof p{margin:4px 0;font-size:15px}.hof small{color:var(--muted);display:block}
+.fileb{display:flex;align-items:center;justify-content:center;min-height:48px;border:1.5px dashed var(--line);border-radius:10px;font-weight:600;cursor:pointer}
+.fileb input{position:absolute;opacity:0;width:1px;height:1px}
+.rsp{display:block;width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-top:10px}
+#rsN{width:100%;margin-top:10px;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:0;background:var(--chip)!important;background:transparent;color:var(--ink);resize:vertical}
+button.who{font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:0}
+button.badge{border:0;cursor:pointer}
+.ttl{background:#f1f1ee;color:#141414}.ttl.wanted{background:#ffe9e5;color:#c22a18}.ttl.heavy,.ttl.machine,.ttl.sweep{background:#e4f6ec;color:#0e7a3e}.ttl.spec{background:#e6ebff;color:var(--blue)}.ttl.wild{background:#ffe9e5;color:var(--red)}
+#hdTitle .badge{padding:3px 8px}
+.again{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px;font-size:13px;color:var(--muted)}
+.ag{min-height:36px;padding:0 12px;border-radius:999px;background:var(--chip);font-size:14px;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.help{width:36px;height:36px;border-radius:50%;background:var(--chip);color:var(--ink);font:900 17px Archivo;flex:none}
+#skinB{font-size:16px}
+.skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:12px 0 4px}
+.skin{display:flex;flex-direction:column;gap:6px;align-items:stretch;font-size:13px;font-weight:600;color:var(--ink);padding:0}
+.skin .sw{height:84px;border-radius:12px;box-shadow:inset 0 0 0 1px #0001}
+.skin.on .sw{box-shadow:inset 0 0 0 3px var(--green)}
+/* ---- background designs ---- */
+html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-attachment:fixed}
+.sw-clean{background:#fff}
+.sw-board,:root[data-skin=board] body{background-color:#fbfbf8;background-image:linear-gradient(#e6ebf2 1px,transparent 1px),linear-gradient(90deg,#e6ebf2 1px,transparent 1px);background-size:26px 26px}
+.sw-notebook,:root[data-skin=notebook] body{background-color:#fffefa;background-image:linear-gradient(90deg,transparent 6px,#f3b6b0 6px,#f3b6b0 8px,transparent 8px),repeating-linear-gradient(transparent 0 31px,#d6e4f5 31px 32px)}
+.sw-mint,:root[data-skin=mint] body{background:linear-gradient(170deg,#dff7ea 0%,#f4fcf7 45%,#ffffff 100%) fixed}
+.sw-sunrise,:root[data-skin=sunrise] body{background:linear-gradient(170deg,#ffe2cf 0%,#ffeef2 50%,#fffaf6 100%) fixed}
+.sw-sky,:root[data-skin=sky] body{background:linear-gradient(170deg,#d6ebff 0%,#eef6ff 50%,#ffffff 100%) fixed}
+.sw-gold,:root[data-skin=gold] body{background:radial-gradient(circle at 85% 0%,#ffe9a8 0%,#fff6dc 35%,#fffdf6 70%) fixed}
+.sw-confetti,:root[data-skin=confetti] body{background-color:#fff;background-image:radial-gradient(#ff8a7a 1.6px,transparent 1.8px),radial-gradient(#5aa7ff 1.6px,transparent 1.8px),radial-gradient(#3ddc84 1.6px,transparent 1.8px),radial-gradient(#ffc93c 1.6px,transparent 1.8px);background-size:54px 54px,62px 62px,70px 70px,46px 46px;background-position:0 0,20px 30px,40px 10px,12px 40px}
+.sw-matrix,:root[data-skin=matrix] body{background-color:#0b0d0c;background-image:repeating-linear-gradient(90deg,#0f1a13 0 1px,transparent 1px 18px),linear-gradient(#0b0d0c,#0d1410)}
+:root[data-skin=board],:root[data-skin=notebook],:root[data-skin=confetti]{--bar:rgba(255,255,255,.86)}
+:root[data-skin=mint]{--bar:rgba(240,251,245,.82);--chip:#dcf2e6}
+:root[data-skin=sunrise]{--bar:rgba(255,240,234,.82);--chip:#ffe3d6}
+:root[data-skin=sky]{--bar:rgba(236,245,255,.82);--chip:#dbeaff}
+:root[data-skin=gold]{--bar:rgba(255,248,226,.84);--chip:#f6eccd}
+:root[data-skin=matrix]{--bg:#0b0d0c;--board:#121614;--ink:#d8f5e3;--muted:#7fa08c;--line:#21302a;--chip:#18231d;--blue:#3ddc84;--gold:#f2bf4a;--bar:rgba(11,13,12,.88)}
+:root[data-skin=matrix],:root[data-skin=matrix][data-theme]{color-scheme:dark}
+:root[data-skin=matrix] .btn{background:#3ddc84;color:#0b0d0c}
+:root[data-skin=matrix] .ttl{background:#18231d;color:#d8f5e3}
+.hp{max-height:85vh;overflow-y:auto}.hp h5{font:700 15px Archivo;margin:14px 0 2px}.hp p{margin:0;font-size:15px;color:var(--muted)}
+.ttl{cursor:pointer}
+.crewbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}.cchip{min-height:38px;padding:0 14px;border-radius:999px;background:var(--chip);font-weight:600;font-size:14px;color:var(--ink)}.cchip.on{background:var(--ink);color:var(--bg)}.cchip.add{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+.quote{margin:8px 0 18px;min-height:190px;transition:opacity .35s}.quote.fade{opacity:0}
+.quote blockquote{margin:0;font:400 clamp(24px,6.4vw,32px)/1.25 Kalam,cursive;color:var(--blue);text-wrap:balance}
+.quote figcaption{margin-top:10px;font-size:14px;color:var(--muted)}
+.mic{padding:0 12px;background:var(--chip);color:var(--ink);font-size:18px}
+.vrow{display:flex;gap:8px;align-items:center;margin:6px 0}.vrow input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:0;background:var(--chip);color:var(--ink);min-height:44px}
+.invite code{display:block;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:13px;overflow-wrap:anywhere}
+.gbtn{background:#fff;color:#141414;box-shadow:inset 0 0 0 1.5px #d6d6d0}
+.note{font-size:13px;color:var(--muted);margin:18px 2px 0}
+nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);display:inline-block;animation:twinkle 2.4s ease-in-out infinite;text-shadow:0 0 6px #f2bf2e88}
+.spark::before,.spark::after{content:"✦";position:absolute;font-size:8px;color:var(--gold);opacity:0;animation:pop 2.4s ease-in-out infinite}
+.spark::before{top:-5px;right:-9px}.spark::after{bottom:-2px;left:-9px;animation-delay:1.2s}
+@keyframes twinkle{0%,100%{transform:scale(1) rotate(0);filter:brightness(1)}45%{transform:scale(1.18) rotate(18deg);filter:brightness(1.5)}60%{transform:scale(.95) rotate(0)}}
+@keyframes pop{0%,30%,100%{opacity:0;transform:scale(.3)}45%{opacity:1;transform:scale(1.1)}65%{opacity:0;transform:scale(.4)}}
+#boot{position:fixed;inset:0;z-index:50;background:#0b0d0c;color:#3ddc84;font:13px/1.5 'JetBrains Mono',ui-monospace,monospace;overflow:hidden;padding:calc(18px + env(safe-area-inset-top)) 16px 16px;transition:opacity .45s ease}
+#boot.out{opacity:0;pointer-events:none}
+#rain{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+#bootLog{position:relative;text-shadow:0 0 6px #000,0 0 2px #000;margin:0;white-space:pre-wrap;word-break:break-all;opacity:.85}
+#bootLog b{color:#e8f5ec;font-weight:400}#bootLog em{color:#6f7d74;font-style:normal}
+#bootType{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-shadow:0 0 18px #3ddc8466,0 0 4px #000;font:700 clamp(54px,18vw,96px)/1 'JetBrains Mono',monospace;color:#e8f5ec;letter-spacing:-.02em}
+#bootType.on{display:flex}#bootTxt b{color:#3ddc84}
+#bootCur{display:inline-block;width:.55em;height:1em;background:#3ddc84;margin-left:.06em;animation:blink .55s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="boot" aria-hidden="true"><canvas id="rain"></canvas><pre id="bootLog"></pre><div id="bootType"><span id="bootTxt"></span><i id="bootCur"></i></div></div>
+<header><div class="hd">
+  <div class="logo">.e<b>X</b>e</div><div class="sp"></div>
+  <div class="score"><strong id="hdPts">0</strong><small>today</small></div>
+  <span id="hdTitle"></span><button class="badge" id="hdBadge" data-prof="me" aria-label="My profile"><i></i>Intern</button>
+  <button class="help" id="skinB" aria-label="Background design">🎨</button>
+  <button class="help" id="helpB" aria-label="Help">?</button>
+</div></header>
+
+<main class="wrap" id="view"></main>
+
+<nav class="tabs"><div>
+  <button data-v="today"><b>✕</b>Today</button>
+  <button data-v="crew"><b>◎</b>Crew</button>
+  <button data-v="board"><b>#</b>Leaderboard</button>
+  <button data-v="hof"><b class="spark">✦</b>Hall of Fame</button>
+</div></nav>
+
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"><div class="pn">
+  <h4 id="shT">Executed. Your call.</h4>
+  <p class="q" id="shQ"></p>
+  <div class="opts">
+    <button class="opt" data-d="1"><b>1</b><span>Light</span></button>
+    <button class="opt" data-d="2"><b>2</b><span>Solid</span></button>
+    <button class="opt" data-d="3"><b>3</b><span>Heavy</span></button>
+  </div>
+  <button class="lnk" id="shCancel" style="margin-top:12px">Not yet — cancel</button>
+</div></div>
+<div class="sheet" id="rsheet" role="dialog" aria-modal="true" aria-labelledby="rsT"><div class="pn">
+  <h4 id="rsT">Add a receipt</h4><p class="sub" style="margin:-2px 0 6px">One line on what you actually did.</p><p class="q" id="rsQ"></p>
+    <textarea id="rsN" maxlength="140" rows="2" placeholder="One line: what you actually did"></textarea>
+  <button class="btn" id="rsSave" style="width:100%;margin-top:10px">Save receipt</button>
+  <button class="lnk" id="rsCancel" style="margin-top:8px">Cancel</button>
+</div></div>
+<div class="sheet" id="hsheet" role="dialog" aria-modal="true" aria-labelledby="hT"><div class="pn hp">
+  <h4 id="hT">How .eXe works</h4>
+  <p class="sub" style="margin:0">.eXe is for procrastinators. No someday lists, no tomorrow: just today, out loud, with your crew watching.</p>
+  <h5>Your board</h5>
+  <p>Write today’s tasks. Cross one off and rate it 1, 2 or 3: that’s its points. A task locks an hour after you write it. Tomorrow’s board opens at 6 pm. Boards older than 3 days are wiped; points stay forever.</p>
+  <h5>Crew</h5>
+  <p>Tap a name to see their board. You can react and flag, never edit. A flag costs no points; it just sits there, publicly. 💎 means clean work and earns no points.</p>
+  <h5>Leaderboard</h5>
+  <p>Daily, monthly and 12 months. 12 months is trailing: the last 365 days, rolling forward every day. Top three get trophies.</p>
+  <h5>Hall of Fame</h5>
+  <p>To enter the race: a 3, a receipt, and 💎 from the whole crew within 24 hours (one nominee per person per month). Everyone holds one vote across the nominees and can move it any time. After 22 days a nominee goes in unless another nominee in that window has more votes. Ties all go in. 💎 lock once a task is in the race. Entries stay until their owner takes them down.</p>
+  <h5>Adding people</h5>
+  <p>Your rank, points and Hall of Fame belong to you, not to a crew. You can be in several crews and switch between them at the top of the Crew tab. Anyone in a crew can copy its invite link; the owner can make a new link (killing the old one) and remove people. Leave or get removed and you keep everything.</p>
+  <h5>Install it</h5>
+  <p>On iPhone: open .eXe in Safari, tap Share, then Add to Home Screen. It opens full screen like a normal app.</p>
+  <p style="margin-top:12px"><button class="lnk" id="signOut">Sign out</button></p>
+  <button class="btn" id="helpX" style="width:100%;margin-top:8px">Got it</button>
+</div></div>
+<div class="sheet" id="ksheet" role="dialog" aria-modal="true" aria-labelledby="kT"><div class="pn hp">
+  <h4 id="kT">Background</h4><p class="sub" style="margin:0">Only you see your pick. Your crew picks their own.</p>
+  <div class="skins" id="skinGrid"></div>
+  <button class="btn" id="skinX" style="width:100%;margin-top:10px">Done</button>
+</div></div>
+<div class="sheet" id="vsheet" role="dialog" aria-modal="true" aria-labelledby="vT"><div class="pn hp">
+  <h4 id="vT">🎙️ Say your day</h4><p class="sub" id="vStat" aria-live="polite">Listening…</p>
+  <p class="q" id="vLive"></p><div id="vList"></div>
+  <button class="btn" id="vAdd" style="width:100%;margin-top:10px" hidden>Add to board</button>
+  <p style="margin-top:8px"><button class="lnk" id="vAgain" hidden>Try again</button> · <button class="lnk" id="vX">Cancel</button></p>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,doc as fsDoc,collection as fsCol,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+{
+/* ===== Firebase project (public web config: safe to ship; security lives in the Firestore rules) ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyA6-FsI3m5dq63r5iDT7JlMIYCrbjGQJhU",
+  authDomain: "exe--app.firebaseapp.com",
+  projectId: "exe--app",
+  storageBucket: "exe--app.firebasestorage.app",
+  messagingSenderId: "945381896981",
+  appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
+};
+const FB_READY=!!(firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith('PASTE'));
+let fbApp=null,auth=null,fdb=null;
+if(FB_READY){fbApp=initializeApp(firebaseConfig);auth=getAuth(fbApp);fdb=initializeFirestore(fbApp,{localCache:persistentLocalCache()})}
+const wrapSnap=s=>({id:s.id,exists:s.exists(),data:()=>s.data(),metadata:s.metadata});
+const FDB={
+  doc:p=>({path:p,get:()=>getDoc(fsDoc(fdb,p)).then(wrapSnap),set:d=>setDoc(fsDoc(fdb,p),d),update:d=>updateDoc(fsDoc(fdb,p),d),delete:()=>deleteDoc(fsDoc(fdb,p)),
+    onSnapshot:(n,e)=>onSnapshot(fsDoc(fdb,p),s=>n(wrapSnap(s)),e)}),
+  collection:p=>({path:p,doc:id=>FDB.doc(p+'/'+id),onSnapshot:(n,e)=>onSnapshot(fsCol(fdb,p),s=>n({docs:s.docs.map(wrapSnap),size:s.size,empty:s.empty}),e)})
+};
+const BADGES=[['Intern',0],['Analyst',50],['Associate',150],['Senior Associate',400],['Manager',800],['Senior Manager',1200],['Director',1800],['Senior Director',2500],['VP',3500],['SVP',5000],['EVP',7000],['Managing Director',10000],['Partner',14000],['Senior Partner',19000],['CFO',25000],['COO',32000],['President',40000],['CEO',50000],['Chairman',65000],['Founder',80000],['The Executor',100000]];
+const RX=[['fire','🔥'],['clap','🙌'],['flex','💪'],['lol','😂'],['gem','💎']];
+const DAY=864e5, RACE=22*DAY, LOCK=3600e3;
+const pad=n=>String(n).padStart(2,'0');
+const dstr=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);return dstr(new Date(y,m-1,d+n))};
+const NOW=()=>Date.now();
+const today=()=>dstr(new Date());
+const nice=(s,o)=>{const [y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-CA',o||{weekday:'long',month:'short',day:'numeric'})};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
+const str=(x,n)=>String(x??'').slice(0,n||200);
+const num=x=>Number.isFinite(+x)?+x:0;
+const nid=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let db=null,ME=null,phase='loading',joinErr='',myName='Someone',inviteCid='',inviteCode='';
+let myCrews=[],CID=null,crewDoc=null,OWNER=false;const crewNames=new Map();
+const raw={members:new Map(),tasks:new Map(),days:new Map(),reacts:new Map(),noms:new Map(),hof:new Map(),mine:new Map(),recent:[]};
+const subs=new Map(), names=new Map();let crewSubs=[],meSubs=[];
+let S={users:[],tasks:[],ledger:[],log:[],noms:[],hof:[],lost:[],agg:new Map(),nomDocs:[]};
+const openCrew=new Set();
+let dayTab='today',prof=null,back='today',armed=null,rcFor=null,view='today',lbWin='day',pending=null,newCrewOpen=false;
+const hashT=x=>{let h=2166136261;for(const c of norm(x)){h^=c.codePointAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(36)};
+
+/* ---------- build view model from live docs ---------- */
+function build(){
+  const mem=[...raw.members.entries()].sort((a,b)=>num(a[1].joined)-num(b[1].joined));
+  if(ME&&!mem.some(m=>m[0]===ME))mem.unshift([ME,{name:myName,joined:0}]);
+  const ids=new Set(mem.map(m=>m[0]));
+  S.users=mem.map(([id])=>({id,name:id===ME?myName:(names.get(id)||'Someone')}));
+  const agg=new Map();
+  for(const [r,m] of raw.reacts){if(!ids.has(r))continue;for(const [,x] of m){const key=str(x.tid,60);if(!key)continue;
+    if(!agg.has(key))agg.set(key,{fire:[],clap:[],flex:[],lol:[],gem:[],fl:[],gemAt:{}});const a=agg.get(key);
+    for(const [k] of RX)if(x[k]===true)a[k].push(r);if(x.flag===true)a.fl.push(r);if(x.gem===true)a.gemAt[r]=num(x.gemAt)}}
+  S.agg=agg;
+  const nomBy=new Map(),nomDocs=[];
+  for(const [u,m] of raw.noms){if(!ids.has(u))continue;for(const [tid,x] of m){const n={id:tid,u,t:str(x.t,90),d:okDate(x.d)?x.d:today(),note:str(x.note,140),at:num(x.at),gems:Array.isArray(x.gems)?x.gems.map(String):[],status:str(x.status,8),g:num(x.g)};nomDocs.push(n);nomBy.set(tid,n)}}
+  S.nomDocs=nomDocs;
+  const voteOf=new Map();for(const [id,m] of mem)if(typeof m.vote==='string')voteOf.set(id,m.vote);
+  S.noms=nomDocs.filter(n=>n.status==='race').map(n=>Object.assign({},n,{votes:[...voteOf].filter(([,v])=>v===n.u+'~'+n.id).map(([id])=>id)}));
+  S.hof=nomDocs.filter(n=>n.status==='in').map(n=>({id:n.id,u:n.u,t:n.t,d:n.d,note:n.note,at:n.at+RACE,nat:n.at,g:n.g}));
+  S.lost=nomDocs.filter(n=>n.status==='out').map(n=>({id:n.id,u:n.u,nat:n.at,g:n.g}));
+  const tasks=[],src=new Map(raw.tasks);if(ME)src.set(ME,raw.mine);
+  for(const [u,m] of src){if(!ids.has(u)||!m)continue;for(const [tid,x] of m){if(!okDate(x.d))continue;const a=agg.get(tid)||{fire:[],clap:[],flex:[],lol:[],gem:[],fl:[]};const nd=nomBy.get(tid);
+    tasks.push({id:tid,u,t:str(x.t,90),d:x.d,c:num(x.c),done:x.done===true,diff:Math.max(0,Math.min(3,num(x.diff))),dt:num(x.dt),
+      rc:x.rc&&typeof x.rc==='object'?{note:str(x.rc.note,140),at:num(x.rc.at)}:null,
+      re:{fire:a.fire,clap:a.clap,flex:a.flex,lol:a.lol,gem:a.gem},fl:a.fl,nom:!!nd,hof:!!nd&&nd.status==='in'})}}
+  tasks.sort((a,b)=>a.c-b.c);S.tasks=tasks;
+  const ledger=[],log=[];
+  for(const [u,m] of raw.days){if(!ids.has(u))continue;for(const [d,x] of m){if(!okDate(d)||!Array.isArray(x.ts))continue;for(const e of x.ts){const p=Math.max(0,Math.min(3,num(e&&e.p)));ledger.push({u,d,p,tid:str(e&&e.tid,60)});log.push({u,d,h:str(e&&e.h,16),tid:str(e&&e.tid,60),p,at:num(e&&e.at)})}}}
+  S.ledger=ledger;S.log=log;
+}
+
+/* ---------- derived helpers ---------- */
+const name=u=>(S.users.find(x=>x.id===u)||{}).name||names.get(u)||'Someone';
+const sum=(u,f)=>S.ledger.reduce((a,e)=>a+(e.u===u&&(!f||f(e.d))?e.p:0),0);
+const life=u=>sum(u);
+const badgeOf=p=>{let b=BADGES[0],i=0;BADGES.forEach((x,j)=>{if(p>=x[1]){b=x;i=j}});return {name:b[0],i}};
+const winF=w=>{const t=today();return w==='day'?d=>d===t:w==='month'?d=>d.slice(0,7)===t.slice(0,7):d=>d>=addDays(t,-364)};
+const canDel=k=>NOW()-(k.c||0)<LOCK;
+const delBtn=k=>canDel(k)?`<button class="lnk" data-del="${esc(k.id)}">remove</button><span>locks in ${Math.max(1,Math.ceil((LOCK-(NOW()-k.c))/60e3))} min</span>`:'<span>🔒 locked in</span>';
+const norm=x=>String(x).trim().toLowerCase().replace(/\s+/g,' ');
+/* Banners: surprise flairs from to-do patterns. Specialist sticks while kept up; the rest last about a day. */
+const hourOf=ms=>new Date(ms).getHours()+new Date(ms).getMinutes()/60;
+function bannersOf(u){
+  const t=today(),y=addDays(t,-1),L=S.log.filter(e=>e.u===u),byDay=new Map();
+  for(const e of L){if(!byDay.has(e.d))byDay.set(e.d,[]);byDay.get(e.d).push(e)}
+  const on=d=>byDay.get(d)||[], win=(end,n)=>Array.from({length:n},(_,i)=>addDays(end,-i));
+  const out=[];const add=(k,e,label,why,rank)=>out.push({k,e,label,why,rank});
+  // Specialist (long-running)
+  const from=addDays(t,-29),es=L.filter(e=>e.d>=from),dm=new Map(),nm=new Map();
+  for(const e of es){const n=e.h;if(!n)continue;if(!dm.has(n)){dm.set(n,new Set())}dm.get(n).add(e.d)}
+  let best=null,bd=0;for(const [n,ds] of dm)if(ds.size>bd){bd=ds.size;best=n}
+  const spec=bd>=25?{k:'spec',e:'★',label:'Specialist',why:`★ Specialist: the same task, ${bd} of the last 30 days. Don’t stop now.`}:null;
+  for(const end of [t,y]){const fresh=end===t?2:1;
+    // Wild Card
+    const w30=L.filter(e=>e.d>addDays(end,-30)&&e.d<=end),uq=new Set(w30.map(e=>e.h)).size;
+    if(w30.length>=30&&uq/w30.length>=.8)add('wild','🃏','Wild Card',`🃏 Wild Card: ${w30.length} tasks in 30 days, ${Math.round(uq/w30.length*100)}% of them different. Nobody knows what’s next.`,10+fresh);
+    // Heavy Lifter (week)
+    const h7=win(end,7).flatMap(on).filter(e=>e.p===3).length;
+    if(h7>=10)add('heavy','🏋️','Heavy Lifter',`🏋️ Heavy Lifter: ${h7} threes this week.`,20+fresh);
+    // Most Wanted (week of flags)
+    const fl=[...raw.reacts].reduce((a,[r,m])=>a+[...m.values()].filter(x=>x.o===u&&x.flag===true&&okDate(x.d)&&x.d>addDays(end,-7)&&x.d<=end).length,0);
+    if(fl>=3)add('wanted','🚩','Most Wanted',`🚩 Most Wanted: ${fl} flags this week. The crew has questions.`,30+fresh);
+    // Night Shift (week)
+    const n7=win(end,7).flatMap(on).filter(e=>e.at);const late=n7.filter(e=>hourOf(e.at)>=22).length;
+    if(n7.length>=5&&late/n7.length>.5)add('night','🦉','Night Shift',`🦉 Night Shift: ${late} of ${n7.length} crossed off after 10 pm this week.`,25+fresh);
+    // Early Bird (3 mornings)
+    if(win(end,3).every(d=>{const a=on(d).filter(e=>e.at);return a.length&&Math.min(...a.map(e=>hourOf(e.at)))<8}))add('early','🌅','Early Bird','🌅 Early Bird: first task done before 8 am, three days running.',40+fresh);
+    // Groundhog Day (7 in a row)
+    const g=win(end,7).map(d=>new Set(on(d).map(e=>e.h).filter(Boolean)));const rep=[...g[0]].find(n=>g.every(s=>s.has(n)));
+    if(rep)add('groundhog','🔁','Groundhog Day','🔁 Groundhog Day: the same task seven days straight. Again.',45+fresh);
+    const day=on(end);
+    // Errand Runner
+    if(day.length>=5&&day.every(e=>e.p===1))add('errand','🛒','Errand Runner',`🛒 Errand Runner: ${day.length} tasks, all 1s. Busy, busy.`,50+fresh);
+    // Machine Mode
+    if(day.length>=10)add('machine','🌪️','Machine Mode',`🌪️ Machine Mode: ${day.length} tasks crossed off in one day.`,60+fresh);
+    // Clean Sweep
+    const ks=S.tasks.filter(k=>k.u===u&&k.d===end);if(ks.length>=4&&ks.every(k=>k.done))add('sweep','🧨','Clean Sweep',`🧨 Clean Sweep: every task on the board, done.`,55+fresh);
+    // Comeback Kid
+    const joined=num((raw.members.get(u)||{}).joined);
+    if(day.length&&win(addDays(end,-1),3).every(d=>!on(d).length)&&joined&&dstr(new Date(joined))<addDays(end,-3))add('comeback','🐣','Comeback Kid','🐣 Comeback Kid: back on the board after a quiet spell. Welcome back.',70+fresh);
+  }
+  out.sort((a,b)=>b.rank-a.rank);
+  return {spec,daily:out[0]||null};
+}
+const chipHtml=(b,short)=>`<span class="badge ttl ${b.k}" role="button" tabindex="0" title="${esc(b.why)}" data-why="${esc(b.why)}">${b.e}${short?'':' '+esc(b.label)}</span>`;
+const titleChip=u=>{const b=bannersOf(u);return (b.spec?chipHtml(b.spec):'')+(b.daily?chipHtml(b.daily):'')};
+const bannerKey=u=>{const b=bannersOf(u);return [b.spec&&b.spec.k,b.daily&&b.daily.k].filter(Boolean).join(',')};
+function suggestions(dayStr){const on=new Set(S.tasks.filter(k=>k.u===ME&&k.d===dayStr).map(k=>norm(k.t)));return raw.recent.filter(x=>!on.has(norm(x.t))).slice(0,6).map(x=>x.t)}
+const mon=ms=>dstr(new Date(ms)).slice(0,7);
+const nominatedMonth=u=>S.nomDocs.some(n=>n.u===u&&mon(n.at)===mon(NOW()));
+const crewOf=u=>S.users.filter(x=>x.id!==u).map(x=>x.id);
+const votesOf=r=>r.votes?r.votes.length:(r.g||0);
+const myVote=()=>S.noms.find(x=>x.votes.includes(ME));
+const daysLeft=n=>Math.max(0,Math.ceil((n.at+RACE-NOW())/DAY));
+const rcHtml=k=>k.rc?`<div class="rc"><span>🧾 ${esc(k.rc.note)}</span></div>`:'';
+function rivalsOf(n){return [...S.noms,...S.hof,...S.lost].filter(r=>r.id!==n.id&&Math.abs((r.nat||r.at)-n.at)<RACE)}
+function standing(n){const best=Math.max(0,...rivalsOf(n).map(votesOf)),g=votesOf(n);return g>best?'leading':g===best?'tied for the lead':'behind'}
+function gemReadyAt(k){ // time the whole crew had 💎'd within 24h of the receipt, else 0
+  if(!k.rc||k.diff!==3)return 0;const a=S.agg.get(k.id);if(!a)return 0;const cr=crewOf(k.u);if(!cr.length)return 0;
+  let mx=0;for(const id of cr){const at=a.gemAt[id];if(!at||at>k.rc.at+DAY)return 0;mx=Math.max(mx,at)}return mx}
+function hofLine(k){
+  if(k.hof)return '<div class="hofl got">✦ In the Hall of Fame · 💎 locked</div>';
+  if(k.nom){const n=S.noms.find(x=>x.id===k.id);return n?`<div class="hofl got">✦ Hall of Fame nominee · 🗳 ${votesOf(n)} vote${votesOf(n)===1?'':'s'} · ${standing(n)} · ${daysLeft(n)} days to go</div>`:'<div class="hofl">Nominated, but out-voted in the race</div>'}
+  if(k.diff!==3||!k.rc)return '';
+  const cr=crewOf(k.u),got=cr.filter(id=>k.re.gem.includes(id)).length,left=k.rc.at+DAY-NOW();
+  if(!cr.length)return '<div class="hofl">Hall of Fame needs a crew: add people first</div>';
+  if(got===cr.length&&gemReadyAt(k))return nominatedMonth(k.u)?`<div class="hofl">Full 💎, but ${k.u===ME?'you’ve':'they’ve'} already had a nominee this month</div>`:'<div class="hofl got">Full 💎: entering the race…</div>';
+  if(left<=0)return '<div class="hofl">Hall of Fame window closed</div>';
+  return `<div class="hofl">💎 ${got}/${cr.length} to enter the Hall of Fame race · ${Math.ceil(left/3600e3)}h left</div>`;
+}
+function toast(m){const el=document.getElementById('toast');el.textContent=m;el.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('show'),2400)}
+
+/* ---------- writes: my profile lives under users/<me>; my board is mirrored into each crew I'm in ---------- */
+const q=new Map();
+function w(path,fn){const p=(q.get(path)||Promise.resolve()).then(fn).catch(e=>{console.warn(path,e);if(e&&e.code==='permission-denied')return;toast(e&&e.code==='resource-exhausted'?'Too many changes at once: slow down a bit':'Couldn’t save: check your connection')});q.set(path,p);return p}
+const myTaskPaths=tid=>[`users/${ME}/tasks/${tid}`,...myCrews.map(c=>`crews/${c}/members/${ME}/tasks/${tid}`)];
+function taskPut(tid,obj){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).set(obj))}
+function taskDel(tid){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).delete())}
+const myTask=tid=>Object.assign({},raw.mine.get(tid)||{});
+function writeDay(d,mut){const path=`users/${ME}/days/${d}`;return w(path,async()=>{const cur=(raw.days.get(ME)||new Map()).get(d);let ts=(cur&&Array.isArray(cur.ts)?cur.ts:[]).map(x=>Object.assign({},x));ts=mut(ts);await db.doc(path).set({ts})})}
+function addTask(txt,off){const tid=nid(),d=addDays(today(),off);taskPut(tid,{t:txt.slice(0,90),d,c:NOW(),done:false,diff:0})}
+function remember(t){const h=hashT(t),list=[{t,h},...raw.recent.filter(x=>x.h!==h)].slice(0,60);raw.recent=list;const p=`users/${ME}/private/recent`;w(p,()=>db.doc(p).set({list}))}
+const crewPath=p=>`crews/${CID}/members/${ME}/${p}`;
+function react(k,field){
+  if(!CID)return;
+  if(field==='gem'&&(k.nom||k.hof)){toast(k.hof?'💎 locked: it’s in the Hall of Fame':'💎 locked: it’s in the race now');return}
+  const id=`${k.u}~${k.id}`,path=crewPath('reacts/'+id);
+  w(path,async()=>{const cur=Object.assign({fire:false,clap:false,flex:false,lol:false,gem:false,flag:false},(raw.reacts.get(ME)||new Map()).get(id)||{});
+    const was=cur[field]===true;cur[field]=!was;if(field==='gem')cur.gemAt=cur.gem?NOW():0;
+    await db.doc(path).set({o:k.u,tid:k.id,d:k.d,fire:!!cur.fire,clap:!!cur.clap,flex:!!cur.flex,lol:!!cur.lol,gem:!!cur.gem,gemAt:num(cur.gemAt),flag:!!cur.flag});
+    if(field==='flag'&&!was)toast('Flagged: everyone can see it')})}
+function setVote(v){if(!CID)return;const p=`crews/${CID}/members/${ME}`;w(p,()=>db.doc(p).update({vote:v}))}
+function saveCrews(list){myCrews=[...new Set(list)].slice(0,12);const p=`users/${ME}`;return w(p,()=>db.doc(p).update({crews:myCrews}))}
+
+/* reconcile: keep MY data tidy and run MY Hall of Fame bookkeeping in the open crew */
+let recT=null,recBusy=false;
+function schedule(){clearTimeout(recT);recT=setTimeout(reconcile,900)}
+async function reconcile(){
+  if(phase!=='ready'||recBusy||!ME)return;recBusy=true;
+  try{
+    const cut=addDays(today(),-3),myNoms=raw.noms.get(ME)||new Map();
+    for(const [tid,x] of raw.mine)if(okDate(x.d)&&x.d<cut&&!myNoms.has(tid))taskDel(tid);
+    if(CID&&raw.members.has(ME)){
+      for(const [id,x] of raw.reacts.get(ME)||[])if(okDate(x.d)&&x.d<(x.flag===true?addDays(today(),-8):cut)){const p=crewPath('reacts/'+id);await w(p,()=>db.doc(p).delete())}
+      for(const k of S.tasks.filter(k=>k.u===ME&&!k.nom&&k.done)){
+        const at=gemReadyAt(k);if(!at||nominatedMonth(ME))continue;const p=crewPath('noms/'+k.id);
+        await w(p,()=>db.doc(p).set({t:k.t,d:k.d,note:k.rc.note,at,gems:k.re.gem.slice(),status:'race',g:0}));build();toast('✦ Full 💎: you’re a Hall of Fame nominee');}
+      for(const n of S.noms.filter(n=>n.u===ME&&NOW()>=n.at+RACE)){
+        const win=!rivalsOf(n).some(r=>votesOf(r)>votesOf(n)),p=crewPath('noms/'+n.id);
+        await w(p,()=>db.doc(p).update({status:win?'in':'out',g:votesOf(n)}));
+        if(win){const hp=`users/${ME}/hof/${n.id}`;await w(hp,()=>db.doc(hp).set({t:n.t,d:n.d,note:n.note,at:n.at+RACE,crew:str(crewDoc&&crewDoc.name,40)}))}
+        toast(win?'✦ You entered the Hall of Fame':'Your nominee was out-voted this time');}
+    }
+  }finally{recBusy=false}
+}
+
+/* ---------- subscriptions ---------- */
+function mapSnap(target,uid){return snap=>{const m=new Map();for(const d of snap.docs){const x=d.data();if(x&&typeof x==='object')m.set(d.id,x)}target.set(uid,m);refresh()}}
+const quiet=()=>{};
+function follow(uid){if(subs.has(uid))return;const list=[db.collection(`users/${uid}/days`).onSnapshot(mapSnap(raw.days,uid),quiet),db.collection(`users/${uid}/hof`).onSnapshot(mapSnap(raw.hof,uid),quiet)];
+  if(CID){const c=p=>db.collection(`crews/${CID}/members/${uid}/${p}`);if(uid!==ME)list.push(c('tasks').onSnapshot(mapSnap(raw.tasks,uid),quiet));list.push(c('reacts').onSnapshot(mapSnap(raw.reacts,uid),quiet),c('noms').onSnapshot(mapSnap(raw.noms,uid),quiet))}
+  subs.set(uid,list)}
+function unfollow(uid){(subs.get(uid)||[]).forEach(f=>f());subs.delete(uid);for(const m of [raw.tasks,raw.days,raw.reacts,raw.noms,raw.hof])m.delete(uid)}
+async function resolveNames(){}
+let rT=null;function refresh(){clearTimeout(rT);rT=setTimeout(()=>{build();if(!anySheetOpen())render();schedule()},60)}
+const anySheetOpen=()=>document.querySelector('.sheet.open');
+function dropCrew(){crewSubs.forEach(f=>f());crewSubs=[];for(const id of [...subs.keys()])unfollow(id);raw.members.clear();crewDoc=null;OWNER=false}
+function resetLive(){dropCrew();meSubs.forEach(f=>f());meSubs=[];raw.mine=new Map();raw.recent=[];myCrews=[];CID=null;build()}
+const randCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),b=>'abcdefghjkmnpqrstuvwxyz23456789'[b%31]).join('');
+const newId=()=>'c'+Date.now().toString(36)+randCode();
+
+function openCrewView(cid){
+  dropCrew();CID=cid||null;try{localStorage.setItem('exe-crew',CID||'')}catch(e){}
+  follow(ME);
+  if(!CID){refresh();return}
+  crewSubs.push(db.doc(`crews/${CID}`).onSnapshot(s=>{crewDoc=s.exists?s.data():null;OWNER=!!crewDoc&&crewDoc.owner===ME;if(crewDoc)crewNames.set(CID,str(crewDoc.name,40));render()},quiet));
+  crewSubs.push(db.collection(`crews/${CID}/members`).onSnapshot(snap=>{
+    const seen=new Set();
+    for(const d of snap.docs){const x=d.data();if(!x)continue;seen.add(d.id);raw.members.set(d.id,x);names.set(d.id,str(x.name,40)||'Someone');follow(d.id)}
+    for(const id of [...raw.members.keys()])if(!seen.has(id)&&id!==ME){raw.members.delete(id);unfollow(id)}
+    if(!seen.has(ME))return lostCrew(CID);
+    const mine=raw.members.get(ME);if(mine&&mine.name!==myName){const p=`crews/${CID}/members/${ME}`;w(p,()=>db.doc(p).update({name:myName}))}
+    refresh()},()=>lostCrew(CID)));
+  refresh();
+}
+function lostCrew(cid){if(cid!==CID)return;const nm=crewNames.get(cid)||'that crew';saveCrews(myCrews.filter(c=>c!==cid));toast(`You’re no longer in ${nm}. Your rank and points stay with you.`);openCrewView(myCrews[0]||null)}
+async function loadCrewNames(){for(const c of myCrews){if(crewNames.has(c))continue;try{const s=await db.doc(`crews/${c}`).get();if(s.exists)crewNames.set(c,str(s.data().name,40))}catch(e){}}render()}
+
+async function start(){
+  if(!FB_READY){phase='setup';render();return}
+  db=FDB;
+  onAuthStateChanged(auth,async u=>{
+    resetLive();
+    if(!u){ME=null;phase='signin';render();return}
+    ME=u.uid;prof=ME;myName=((u.displayName||'').trim().split(/\s+/)[0]||(u.email||'').split('@')[0]||'Someone').slice(0,40);
+    phase='loading';render();
+    let me0=null;try{me0=await db.doc(`users/${ME}`).get()}catch(e){phase='error';render();return}
+    if(!me0.exists)await db.doc(`users/${ME}`).set({name:myName,created:NOW(),crews:[]}).catch(()=>{});
+    else if(me0.data().name!==myName)db.doc(`users/${ME}`).update({name:myName}).catch(()=>{});
+    myCrews=me0.exists&&Array.isArray(me0.data().crews)?me0.data().crews.map(String):[];
+    db.doc(`users/${ME}/private/prefs`).get().then(d=>{const k=d.exists&&d.data().skin;if(typeof k==='string'&&k!==skin)applySkin(k)}).catch(()=>{});
+    meSubs.push(db.collection(`users/${ME}/tasks`).onSnapshot(s=>{const m=new Map();for(const d of s.docs){const x=d.data();if(x)m.set(d.id,x)}raw.mine=m;refresh()},quiet));
+    meSubs.push(db.doc(`users/${ME}/private/recent`).onSnapshot(s=>{const l=s.exists&&s.data().list;raw.recent=Array.isArray(l)?l.filter(x=>x&&typeof x.t==='string').map(x=>({t:str(x.t,90),h:str(x.h,16)})):[];},quiet));
+    phase='ready';
+    let pick=null;try{pick=localStorage.getItem('exe-crew')}catch(e){}
+    openCrewView(myCrews.includes(pick)?pick:(myCrews[0]||null));loadCrewNames();
+    if(inviteCid&&!myCrews.includes(inviteCid))phase='invite';else inviteCid='';
+    render();
+  });
+}
+async function mirrorBoardInto(cid){const keep=addDays(today(),-3);for(const [tid,x] of raw.mine)if(okDate(x.d)&&x.d>=keep){const p=`crews/${cid}/members/${ME}/tasks/${tid}`;await w(p,()=>db.doc(p).set(x))}}
+async function createCrew(nm){
+  nm=(nm||'').trim().slice(0,40)||`${myName}’s crew`;const cid=newId(),code=randCode();
+  try{await db.doc(`crews/${cid}`).set({name:nm,owner:ME,code,created:NOW()});
+    await db.doc(`crews/${cid}/members/${ME}`).set({joined:NOW(),vote:null,name:myName,code});
+    crewNames.set(cid,nm);await saveCrews([...myCrews,cid]);await mirrorBoardInto(cid);newCrewOpen=false;openCrewView(cid);go('crew');toast(`${nm} is live. Invite people below.`)}
+  catch(e){console.warn(e);toast('Couldn’t create the crew: check the Firebase setup')}}
+async function joinCrew(){
+  const cid=inviteCid,code=inviteCode;if(!cid||!code)return;
+  try{await db.doc(`crews/${cid}/members/${ME}`).set({joined:NOW(),vote:null,name:myName,code});
+    await saveCrews([...myCrews,cid]);await mirrorBoardInto(cid);inviteCid=inviteCode='';phase='ready';openCrewView(cid);loadCrewNames();go('crew');toast('Welcome to the crew')}
+  catch(e){joinErr=e&&e.code==='permission-denied'?'That invite link didn’t work. It may be old: ask for a fresh one.':'Couldn’t join: check your connection and try again.';render()}}
+async function leaveCrew(){
+  if(!CID||OWNER)return;const cid=CID;
+  try{await db.doc(`crews/${cid}/members/${ME}`).delete()}catch(e){}
+  for(const [tid] of raw.mine){const p=`crews/${cid}/members/${ME}/tasks/${tid}`;w(p,()=>db.doc(p).delete())}
+  await saveCrews(myCrews.filter(c=>c!==cid));openCrewView(myCrews[0]||null);toast('You left the crew. Your rank stays with you.')}
+function signIn(){const p=new GoogleAuthProvider();signInWithPopup(auth,p).catch(e=>{if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))signInWithRedirect(auth,p);else if(e&&e.code!=='auth/popup-closed-by-user')toast('Sign-in failed. Try again.')})}
+
+/* ---------- views ---------- */
+function pips(n){return `<span class="pips" aria-label="difficulty ${n}">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`}
+function reactSummary(k){const parts=RX.filter(([key])=>k.re[key].length).map(([key,e])=>`${e} ${k.re[key].length}`);
+  const fl=k.fl.length?` <span class="flag">🚩 flagged by ${k.fl.map(name).map(esc).join(', ')}</span>`:'';return parts.join(' · ')+fl}
+function myRow(k,past){
+  const st=k.done?'done':past?'missed':'';
+  const meta=k.done?`${pips(k.diff)}<span class="pts">+${k.diff}</span>${reactSummary(k)?`<span>${reactSummary(k)}</span>`:''}${!k.rc&&NOW()-(k.dt||k.c||0)<DAY?`<button class="lnk" data-rc="${esc(k.id)}">add receipt</button>`:''}${past||k.nom?'':`<button class="lnk" data-undo="${esc(k.id)}">undo</button>`}`
+    :past?`<span>missed</span>`:delBtn(k);
+  return `<li class="task ${st}"><button class="x" ${k.done||past?'disabled':''} data-x="${esc(k.id)}" aria-label="${k.done?'done':'cross off'}">${k.done?'✕':past?'–':''}</button>
+    <div class="body"><div class="tt">${esc(k.t)}</div><div class="meta">${meta}</div>${k.done?rcHtml(k)+hofLine(k):''}</div></li>`}
+function friendRow(k,past){
+  const st=k.done?'done':past?'missed':'';
+  const meta=k.done?`${pips(k.diff)}<span class="pts">+${k.diff}</span>`:past?'<span>missed</span>':'<span>in progress</span>';
+  const lockG=k.nom||k.hof;
+  const rx=k.done&&raw.members.has(ME)?`<div class="reacts">${RX.map(([key,e])=>`<button class="rx ${k.re[key].includes(ME)?'on':''} ${key==='gem'&&lockG?'lock':''}" data-rx="${key}" data-id="${esc(k.id)}" aria-label="react ${key}">${e} ${k.re[key].length||''}${key==='gem'&&lockG?' 🔒':''}</button>`).join('')}
+    <button class="rx fl ${k.fl.includes(ME)?'on':''}" data-fl="${esc(k.id)}" aria-label="flag rating">🚩 ${k.fl.length||''}</button></div>`:'';
+  return `<li class="task ${st}"><span class="x" aria-hidden="true">${k.done?'✕':past?'–':''}</span>
+    <div class="body"><div class="tt">${esc(k.t)}</div><div class="meta">${meta}${k.fl.length?`<span class="flag">flagged by ${k.fl.map(name).map(esc).join(', ')}</span>`:''}</div>${k.done?rcHtml(k)+hofLine(k):''}${rx}</div></li>`}
+
+const QUOTES=[
+ ['The greatest obstacle to living is expectation, which hangs on tomorrow and loses today.','Seneca','On the Shortness of Life'],
+ ['Life is long, if you know how to use it.','Seneca','On the Shortness of Life'],
+ ['It is not that we have little time, but that we waste much of it.','Seneca','On the Shortness of Life'],
+ ['Live immediately.','Seneca','On the Shortness of Life'],
+ ['While we put things off, life speeds by.','Seneca','Letters to Lucilius'],
+ ['Everything else belongs to others; only time is ours.','Seneca','Letters to Lucilius'],
+ ['A large part of life slips away doing nothing, and all of it doing something else.','Seneca','Letters to Lucilius'],
+ ['He acts before he speaks, and afterwards speaks according to his actions.','Confucius','Analects'],
+ ['It passes on just like this, not ceasing day or night!','Confucius','Analects, on a river'],
+ ['Stop arguing about what a good person is like. Be one.','Marcus Aurelius','Meditations'],
+ ['You could leave life right now. Let that decide what you do and say and think.','Marcus Aurelius','Meditations'],
+ ['How long will you wait before you demand the best of yourself?','Epictetus','Enchiridion'],
+ ['Seize the day, and trust tomorrow as little as you can.','Horace','Odes'],
+ ['Don’t put your work off till tomorrow and the day after. The one who keeps putting it off never fills his barn.','Hesiod','Works and Days'],
+ ['A journey of a thousand miles begins beneath your feet.','Lao Tzu','Tao Te Ching'],
+ ['He that observeth the wind shall not sow; and he that regardeth the clouds shall not reap.','Ecclesiastes 11:4','King James Bible'],
+ ['Go to the ant, thou sluggard; consider her ways, and be wise.','Proverbs 6:6','King James Bible'],
+ ['Defer no time; delays have dangerous ends.','Shakespeare','Henry VI, Part 1'],
+ ['I wasted time, and now doth time waste me.','Shakespeare','Richard II'],
+ ['Procrastination is the thief of time.','Edward Young','Night Thoughts'],
+ ['Procrastination is the thief of time. Collar him!','Charles Dickens','David Copperfield'],
+ ['Lost time is never found again.','Benjamin Franklin','Poor Richard’s Almanack'],
+ ['You may delay, but time will not.','Benjamin Franklin','The Way to Wealth'],
+ ['No idleness, no laziness, no procrastination: never put off till tomorrow what you can do today.','Lord Chesterfield','Letters to his son'],
+ ['Never put off till to-morrow what you can do to-day.','Thomas Jefferson','A Decalogue of Canons'],
+];
+let qOrder=[],qTimer=null,qFirst=true,qLast=-1;
+function nextQuote(){if(qFirst){qFirst=false;const f=QUOTES.findIndex(x=>x[0].startsWith(Math.random()<.5?'It is not that we have little time':'Everything else belongs to others'));qLast=f;return QUOTES[f]}if(!qOrder.length){qOrder=QUOTES.map((_,i)=>i);for(let i=qOrder.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[qOrder[i],qOrder[j]]=[qOrder[j],qOrder[i]]}}let i=qOrder.pop();if(i===qLast&&qOrder.length){qOrder.unshift(i);i=qOrder.pop()}qLast=i;return QUOTES[i]}
+function showQuote(){const el=document.getElementById('quote');if(!el){clearInterval(qTimer);qTimer=null;return}
+  const [q,a,src]=nextQuote();el.classList.add('fade');setTimeout(()=>{el.querySelector('blockquote').textContent='“'+q+'”';el.querySelector('figcaption').textContent=`${a} · ${src}`;el.classList.remove('fade')},350)}
+function quoteBlock(){const [q,a,src]=nextQuote();if(!qTimer)qTimer=setInterval(showQuote,7000);
+  return `<figure class="quote" id="quote"><blockquote>“${esc(q)}”</blockquote><figcaption>${esc(a)} · ${esc(src)}</figcaption></figure>`}
+function vGate(){
+  if(phase==='signin')return `<section class="board">${quoteBlock()}<p class="sub">.eXe is for procrastinators. Tomorrow doesn’t exist: write today’s list, cross it off, and let your crew watch you do it.</p>
+    <button class="btn gbtn" id="signB" style="width:100%;margin-top:10px">Continue with Google</button>${inviteCid?'<p class="sub" style="margin-top:12px">You’ve got an invite. Sign in and you’re one tap from joining.</p>':''}</section>`;
+  if(phase==='invite')return `<section class="board"><h1 class="date">You’re invited</h1><p class="sub">Signed in as ${esc(myName)}. Join the crew to share boards, a leaderboard and a Hall of Fame. Your rank and points stay yours, whatever crew you’re in.</p>
+    <button class="btn" id="joinB" style="width:100%;margin-top:10px">Join the crew</button>${joinErr?`<p class="sub" style="color:var(--red);margin-top:10px">${esc(joinErr)}</p>`:''}
+    <p style="margin-top:10px"><button class="lnk" id="skipInv">Not now</button></p></section>`;
+  const msg={loading:['Loading your board…',''],setup:['Almost there.','This copy of .eXe isn’t connected to Firebase yet.'],error:['Can’t reach .eXe right now.','Check your connection and reopen the app.']}[phase]||['Loading…',''];
+  return `<section class="board"><h1 class="date">${esc(msg[0])}</h1>${msg[1]?`<p class="sub">${esc(msg[1])}</p>`:''}</section>`}
+
+function vToday(){
+  if(phase!=='ready')return vGate();
+  const t=today(), tw=addDays(t,1), mine=S.tasks.filter(k=>k.u===ME), open=new Date().getHours()>=18;
+  const seg=`<div class="seg" role="tablist"><button role="tab" data-day="today" class="${dayTab==='today'?'on':''}" aria-selected="${dayTab==='today'}">Today</button><button role="tab" data-day="tomorrow" class="${dayTab==='tomorrow'?'on':''}" aria-selected="${dayTab==='tomorrow'}">Tomorrow${open?'':' 🔒'}</button></div>`;
+  const sg=suggestions(dayTab==='tomorrow'?tw:t);
+  const form=`<form class="add" id="addF"><input id="addT" maxlength="90" placeholder="Write a task on the board…" aria-label="New task" autocomplete="off">${SR?'<button class="btn mic" type="button" id="micB" aria-label="Say your day">🎙️</button>':''}<button class="btn" type="submit">Add</button></form>${sg.length?`<div class="again"><span>⟳ again</span>${sg.map(x=>`<button class="ag" data-again="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}`;
+  if(dayTab==='tomorrow'){
+    const tm=mine.filter(k=>k.d===tw);
+    return `${seg}<section class="board"><h1 class="date">${esc(nice(tw))}</h1>
+    ${open?`<p class="sub">Tomorrow’s board is open until midnight.</p>${form}`:`<p class="sub">Tomorrow doesn’t exist yet. It opens at 6 pm.</p><p class="sub">Until then, write it down and save it somewhere else. Once it’s on the board it locks in an hour, so no regrets.</p>`}
+    <ul class="tasks">${tm.length?tm.map(k=>`<li class="task"><span class="x" aria-hidden="true"></span><div class="body"><div class="tt">${esc(k.t)}</div><div class="meta"><span>moves to Today at midnight</span>${delBtn(k)}</div></div></li>`).join(''):open?'<li class="empty">Nothing planned yet.</li>':''}</ul></section>`;
+  }
+  const td=mine.filter(k=>k.d===t).sort((a,b)=>a.done-b.done);
+  const hist=[1,2,3].map(i=>addDays(t,-i)).map(d=>({d,ks:mine.filter(k=>k.d===d)})).filter(x=>x.ks.length);
+  return `${seg}<section class="board"><h1 class="date">${esc(nice(t))}</h1>
+    <p class="sub">Tomorrow doesn’t exist. What are you executing today?</p>${form}
+    <ul class="tasks">${td.length?td.map(k=>myRow(k,false)).join(''):'<li class="empty">Board is clean. Put the phone down after one thing: write it here.</li>'}</ul></section>
+  ${hist.length?`<h2>Last 3 days</h2>${hist.map(h=>`<h3>${esc(nice(h.d))} · ${h.ks.filter(k=>k.done).reduce((a,k)=>a+k.diff,0)} pts</h3><section class="board"><ul class="tasks">${h.ks.map(k=>myRow(k,true)).join('')}</ul></section>`).join('')}`:''}`}
+
+function crewBar(){
+  const chips=myCrews.map(c=>`<button class="cchip ${c===CID?'on':''}" data-cid="${esc(c)}">${esc(crewNames.get(c)||'Crew')}</button>`).join('');
+  return `<div class="crewbar">${chips}<button class="cchip add" id="newCrewB">＋ New crew</button></div>
+  ${newCrewOpen?`<form class="add" id="newCrewF"><input id="crewName" maxlength="40" placeholder="Crew name, e.g. CFA grinders" aria-label="Crew name" autocomplete="off"><button class="btn" type="submit">Create</button></form>`:''}`}
+function addPeople(){
+  const link=crewDoc&&crewDoc.code?`${location.origin}${location.pathname}#join=${CID}.${crewDoc.code}`:'';
+  return `<section class="board addp"><h2 style="margin-top:0">＋ Add people</h2>
+  ${link?`<p class="sub">Send this link. They open it, sign in with Google and tap Join. Newcomers keep whatever rank they already have.</p>
+  <p class="invite"><code>${esc(link)}</code></p><p><button class="btn" id="copyInv">Copy invite link</button>${OWNER?` <button class="lnk" id="newInv">${armed==='newinv'?'Tap again: old links stop working':'Make a new link'}</button>`:''}</p>`
+  :'<p class="sub">Loading the invite link…</p>'}
+  ${OWNER?'':`<p style="margin-top:14px"><button class="lnk" id="leaveB" style="color:var(--red)">${armed==='leave'?'Tap again to leave this crew':'Leave this crew'}</button></p>`}</section>`}
+function vCrew(){
+  if(phase!=='ready')return vGate();
+  if(!CID)return `${crewBar()}<section class="board"><h1 class="date">No crew yet</h1><p class="sub">.eXe is better with people watching. Start a crew and send the invite link, or open a link a friend sent you.</p>
+    ${newCrewOpen?'':'<button class="btn" id="newCrewB2" style="width:100%;margin-top:8px">Start a crew</button>'}</section>`;
+  const t=today(),others=S.users.filter(u=>u.id!==ME);
+  return crewBar()+(others.length?others.map(u=>{
+    const ks=S.tasks.filter(k=>k.u===u.id&&k.d===t).sort((a,b)=>b.done-a.done), y=S.tasks.filter(k=>k.u===u.id&&k.d===addDays(t,-1));
+    const done=ks.filter(k=>k.done).length, b=badgeOf(life(u.id)), op=openCrew.has(u.id);
+    return `<h2><button class="crewhd" data-crew="${esc(u.id)}" aria-expanded="${op}"><span class="car">${op?'▾':'▸'}</span><span class="nm">${esc(u.name)}</span><span class="badge"><i></i>${esc(b.name)}</span>${titleChip(u.id)}<span class="sp"></span><span class="crewstat">${sum(u.id,winF('day'))} pts · ${done}/${ks.length}</span></button></h2>
+    ${op?`<section class="board"><button class="lnk" data-prof="${esc(u.id)}">View profile & Hall of Fame →</button><ul class="tasks">${ks.length?ks.map(k=>friendRow(k,false)).join(''):'<li class="empty">Nothing on the board yet.</li>'}</ul>
+    ${y.length?`<h3>Yesterday</h3><ul class="tasks">${y.map(k=>friendRow(k,true)).join('')}</ul>`:''}</section>`:''}`}).join(''):'<p class="empty" style="margin-top:14px">Just you so far. Invite people below.</p>')+addPeople()}
+
+const TC=[['#f2bf2e','#b8860b'],['#d4d7dc','#8a9099'],['#d9925a','#8c5427']];
+const trophy=i=>`<svg class="tro" viewBox="0 0 24 24" role="img" aria-label="${['1st','2nd','3rd'][i]} place trophy"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm-1 4v1a2 2 0 0 0 2 2V7H6zm12 0h-2v3a2 2 0 0 0 2-2V7z" fill="${TC[i][0]}" stroke="${TC[i][1]}" stroke-width=".8"/></svg>`;
+function vBoard(){
+  if(!S.users.length)return vGate();
+  const f=winF(lbWin), rows=S.users.map(u=>({u,p:sum(u.id,f),b:badgeOf(life(u.id))})).sort((a,b)=>b.p-a.p), top=Math.max(1,rows[0].p);
+  const lbl={day:'Today',month:nice(today(),{month:'long',year:'numeric'}),year:'Last 12 months'}[lbWin];
+  return `<section class="board"><h1 class="date">Leaderboard</h1>${CID?`<p class="sub">${esc(crewNames.get(CID)||"Your crew")}</p>`:'<p class="sub">Start or join a crew to compete.</p>'}
+    <div class="seg" role="tablist">${[['day','Daily'],['month','Monthly'],['year','12 months']].map(([k,l])=>`<button role="tab" data-lb="${k}" class="${lbWin===k?'on':''}" aria-selected="${lbWin===k}">${l}</button>`).join('')}</div>
+    <p class="sub">${esc(lbl)}</p>
+    ${rows.map((r,i)=>`<div class="rank ${i===0&&r.p?'first':''} ${r.u.id===ME?'me':''}"><span class="n">${i+1}</span>
+      <span><button class="who" data-prof="${esc(r.u.id)}">${esc(r.u.name)}</button>${i<3&&r.p?trophy(i):''} <span class="badge"><i></i>${esc(r.b.name)}</span> ${titleChip(r.u.id)}</span><span class="p">${r.p.toLocaleString()}</span>
+      <span class="bar"><span style="width:${Math.round(r.p/top*100)}%"></span></span></div>`).join('')}</section>`}
+
+const hofCard=(h,own)=>`<article class="hof"><div class="tt">${esc(h.t)}</div><p>🧾 ${esc(h.note)}</p><small>${own?'':`<button class="who" data-prof="${esc(h.u)}">${esc(name(h.u))}</button> · `}${esc(nice(h.d,{month:'long',day:'numeric',year:'numeric'}))}</small>
+    ${own&&h.u===ME?`<button class="lnk" data-unhof="${esc(h.id)}">${armed===h.id?'Tap again to take it down':'Take down'}</button>`:''}</article>`;
+function vHof(){
+  if(phase!=='ready')return vGate();
+  if(!CID)return `<section class="board"><h1 class="date">✦ Hall of Fame</h1><p class="sub">The Hall of Fame lives inside a crew. Start or join one from the Crew tab.</p></section>`;
+  const hs=S.hof.slice().sort((a,c)=>c.at-a.at), ns=S.noms.slice().sort((a,c)=>a.at-c.at), mem=raw.members.has(ME);
+  return `<section class="board"><h1 class="date">✦ Hall of Fame</h1>
+  <h2 style="margin-top:12px">In the race</h2>
+  ${ns.length?ns.map(n=>`<article class="hof race"><div class="tt">${esc(n.t)}</div><p>🧾 ${esc(n.note)}</p>
+    <div class="meta"><span>💎 ${n.gems.length}</span><span class="pts">🗳 ${votesOf(n)} vote${votesOf(n)===1?'':'s'}</span><span>${standing(n)}</span><span>· ${daysLeft(n)} days to go</span></div>
+    ${!mem?'':n.u===ME?'<div class="hofl">Your nominee: you can’t vote for yourself</div>':n.votes.includes(ME)?`<div class="hofl got">✓ Your vote <button class="lnk" data-unvote="1">take it back</button></div>`:`<button class="hofb" data-vote="${esc(n.u+'~'+n.id)}">${myVote()?'🗳 Move my vote here':'🗳 Give my vote'}</button>`}
+    <small><button class="who" data-prof="${esc(n.u)}">${esc(name(n.u))}</button> · nominated ${esc(nice(dstr(new Date(n.at)),{month:'short',day:'numeric'}))}</small></article>`).join(''):'<p class="empty">No nominees right now.</p>'}
+  <h2>Inducted</h2><p class="sub">${hs.length} legendary ${hs.length===1?'execution':'executions'} in ${esc(crewNames.get(CID)||'this crew')}</p>
+  ${hs.length?hs.map(h=>hofCard(h,false)).join(''):'<p class="empty">Nobody’s made it in. Yet.</p>'}</section>`}
+function vProfile(){
+  const u=S.users.find(x=>x.id===prof);if(!u)return vGate();
+  const p=life(u.id),b=badgeOf(p),hs=[...(raw.hof.get(u.id)||new Map())].map(([id,x])=>({id,u:u.id,t:str(x.t,90),d:okDate(x.d)?x.d:today(),note:str(x.note,140),at:num(x.at),crew:str(x.crew,40)})).sort((a,c)=>c.at-a.at);
+  return `<button class="lnk" data-v="${esc(back)}">← back</button>
+  <section class="board"><h1 class="date">${esc(u.name)}</h1><p class="sub"><span class="badge"><i></i>${esc(b.name)}</span> ${titleChip(u.id)} · ${p.toLocaleString()} points</p>
+  <h2 style="margin-top:8px">✦ Hall of Fame</h2>${hs.length?hs.map(h=>hofCard(h,true)).join(''):'<p class="empty">Nothing enshrined. Yet.</p>'}
+  ${OWNER&&CID&&u.id!==ME?`<p style="margin-top:22px"><button class="lnk" data-kick="${esc(u.id)}" style="color:var(--red)">${armed==='kick'+u.id?'Tap again to remove them from this crew':'Remove from this crew'}</button></p>`:''}</section>`}
+
+function render(){
+  const V={today:vToday,crew:vCrew,board:vBoard,hof:vHof,profile:vProfile};
+  document.getElementById('view').innerHTML=V[view]();
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+  const ready=phase==='ready';
+  document.getElementById('hdPts').textContent=ready?sum(ME,winF('day')):'–';
+  document.getElementById('hdBadge').innerHTML='<i></i>'+esc(ready?badgeOf(life(ME)).name:'Intern');
+  const bn=ready?bannersOf(ME):{};document.getElementById('hdTitle').innerHTML=(bn.spec?chipHtml(bn.spec,true):'')+(bn.daily?chipHtml(bn.daily,true):'');
+}
+function go(v){armed=null;view=v;try{history.replaceState(null,'','#'+v)}catch(e){}render();scrollTo(0,0)}
+
+/* ---------- interactions ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,vItems=[],vText='';
+function splitDay(x){return x.replace(/[.;!?]/g,',').split(/,|\b(?:and then|then|and also|also|plus|after that|and)\b/i)
+  .map(p=>p.trim().replace(/^(?:i\s+(?:need|have|want|got)\s+to|i'?ll|i\s+will|i\s+gotta|gotta|got\s+to|to)\s+/i,'').trim())
+  .filter(p=>p.length>1).map(p=>(p[0].toUpperCase()+p.slice(1)).slice(0,90)).slice(0,12)}
+function drawVoice(){
+  document.getElementById('vLive').textContent=vText||'';
+  document.getElementById('vList').innerHTML=vItems.map((x,i)=>`<div class="vrow"><input data-vi="${i}" value="${esc(x)}" maxlength="90" aria-label="Task ${i+1}"><button class="lnk" data-vdel="${i}" aria-label="Remove">✕</button></div>`).join('');
+  document.getElementById('vAdd').hidden=!vItems.length;document.getElementById('vAgain').hidden=!!rec}
+function stopVoice(){if(rec){try{rec.abort()}catch(e){}rec=null}}
+function startVoice(){
+  if(!SR){toast('Voice isn’t supported in this browser');return}
+  stopVoice();vItems=[];vText='';vsheet.classList.add('open');document.getElementById('vStat').textContent='Listening… say your whole day.';
+  rec=new SR();rec.lang='en-CA';rec.interimResults=true;rec.continuous=false;
+  rec.onresult=e=>{vText=[...e.results].map(r=>r[0].transcript).join(' ');drawVoice()};
+  rec.onerror=e=>{document.getElementById('vStat').textContent=e.error==='not-allowed'?'Microphone blocked. Allow it in your browser settings.':'Didn’t catch that. Try again.'};
+  rec.onend=()=>{rec=null;vItems=splitDay(vText);document.getElementById('vStat').textContent=vItems.length?'Check it, fix anything, then add.':'Didn’t catch that. Try again.';drawVoice()};
+  drawVoice();rec.start()}
+function addVoice(){
+  const off=dayTab==='tomorrow'?1:0;if(off&&new Date().getHours()<18){toast('Tomorrow opens at 6 pm');return}
+  const items=[...document.querySelectorAll('#vList input')].map(i=>i.value.trim()).filter(Boolean);
+  items.forEach(x=>addTask(x,off));vsheet.classList.remove('open');toast(`${items.length} task${items.length===1?'':'s'} on the board`);refresh()}
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.vi!==undefined)vItems[+e.target.dataset.vi]=e.target.value});
+const sheet=document.getElementById('sheet'),rsheet=document.getElementById('rsheet'),hsheet=document.getElementById('hsheet'),ksheet=document.getElementById('ksheet'),vsheet=document.getElementById('vsheet');
+const SKINS=[['clean','Clean'],['board','Whiteboard'],['notebook','Notebook'],['mint','Mint'],['sunrise','Sunrise'],['sky','Sky'],['gold','Gold rush'],['confetti','Confetti'],['matrix','Matrix']];
+let skin='clean';
+function applySkin(k){if(!SKINS.some(x=>x[0]===k))k='clean';skin=k;document.documentElement.dataset.skin=k;try{localStorage.setItem('exe-skin',k)}catch(e){}}
+function drawSkins(){document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
+try{applySkin(localStorage.getItem('exe-skin')||'clean')}catch(e){applySkin('clean')}
+const findT=id=>S.tasks.find(x=>x.id===id);
+function openSheet(id){pending=id;const k=findT(id);document.getElementById('shQ').textContent=k?k.t:'';sheet.classList.add('open');sheet.querySelector('.opt').focus()}
+function closeSheet(){sheet.classList.remove('open');pending=null;refresh()}
+function complete(d){
+  const k=findT(pending);sheet.classList.remove('open');pending=null;if(!k||k.u!==ME||k.done)return refresh();
+  const before=badgeOf(life(ME)).i,tb=bannerKey(ME);
+  taskPut(k.id,Object.assign(myTask(k.id),{done:true,diff:d,dt:NOW()}));remember(k.t);
+  writeDay(k.d,ts=>ts.filter(x=>x.tid!==k.id).concat({tid:k.id,h:hashT(k.t),p:d,at:NOW()})).then(()=>{build();const af=badgeOf(life(ME)),ta=bannerKey(ME),nb=bannersOf(ME);
+    toast(af.i>before?`Promoted to ${af.name}!`:ta&&ta!==tb?`New banner: ${(nb.daily&&!tb.includes(nb.daily.k)?nb.daily:nb.spec).e} ${(nb.daily&&!tb.includes(nb.daily.k)?nb.daily:nb.spec).label}`:`+${d}: executed`)});
+}
+function openRc(id){rcFor=id;const k=findT(id);document.getElementById('rsQ').textContent=k?k.t:'';document.getElementById('rsN').value='';rsheet.classList.add('open');document.getElementById('rsN').focus()}
+function closeRc(){rsheet.classList.remove('open');rcFor=null;refresh()}
+function saveRc(){const k=findT(rcFor),note=document.getElementById('rsN').value.trim();if(!k||k.u!==ME)return closeRc();if(!note){toast('Write a line first');return}
+  rsheet.classList.remove('open');rcFor=null;taskPut(k.id,Object.assign(myTask(k.id),{rc:{note:note.slice(0,140),at:NOW()}}));toast('🧾 Receipt attached');refresh()}
+
+document.addEventListener('click',e=>{
+  const wy=e.target.closest('[data-why]');if(wy){e.stopPropagation();toast(wy.dataset.why);return}
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='skinB'){drawSkins();ksheet.classList.add('open');return}
+  if(t.id==='skinX'){ksheet.classList.remove('open');refresh();return}
+  if(t.dataset.skin){applySkin(t.dataset.skin);drawSkins();if(db&&ME)db.doc(`users/${ME}/private/prefs`).set({skin}).catch(()=>{});return}
+  if(t.id==='helpB'){hsheet.classList.add('open');return}
+  if(t.id==='helpX'){hsheet.classList.remove('open');refresh();return}
+  if(t.dataset.v)return go(t.dataset.v);
+  if(t.id==='signB')return signIn();
+  if(t.id==='joinB')return joinCrew();
+  if(t.id==='skipInv'){inviteCid=inviteCode='';phase='ready';render();return}
+  if(t.id==='newCrewB'||t.id==='newCrewB2'){newCrewOpen=!newCrewOpen;render();const i=document.getElementById('crewName');if(i)i.focus();return}
+  if(t.dataset.cid){if(t.dataset.cid!==CID){openCrewView(t.dataset.cid);openCrew.clear()}return}
+  if(t.id==='leaveB'){if(armed!=='leave'){armed='leave';render();return}armed=null;leaveCrew();return}
+  if(t.id==='signOut'){hsheet.classList.remove('open');signOut(auth).then(()=>location.reload());return}
+  if(t.id==='copyInv'){const link=`${location.origin}${location.pathname}#join=${CID}.${crewDoc&&crewDoc.code}`;(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast('Invite link copied')).catch(()=>toast('Press and hold the link to copy it'));return}
+  if(t.id==='newInv'&&OWNER){if(armed!=='newinv'){armed='newinv';render();return}armed=null;db.doc(`crews/${CID}`).update({code:randCode()}).then(()=>toast('New link ready. Old links are dead.'));return}
+  if(t.id==='micB')return startVoice();
+  if(t.id==='vX'){vsheet.classList.remove('open');stopVoice();refresh();return}
+  if(t.id==='vAgain')return startVoice();
+  if(t.id==='vAdd')return addVoice();
+  if(t.dataset.vdel!==undefined){vItems.splice(+t.dataset.vdel,1);drawVoice();return}
+  if(t.dataset.crew){const c=t.dataset.crew;openCrew.has(c)?openCrew.delete(c):openCrew.add(c);render();return}
+  if(t.dataset.prof){if(view!=='profile')back=view;prof=t.dataset.prof==='me'?ME:t.dataset.prof;go('profile');return}
+  if(t.dataset.lb){lbWin=t.dataset.lb;render();return}
+  if(t.dataset.day){dayTab=t.dataset.day;render();return}
+  if(!db||!ME||phase!=='ready')return;
+  if(t.dataset.x)return openSheet(t.dataset.x);
+  if(t.dataset.d&&sheet.classList.contains('open'))return complete(+t.dataset.d);
+  if(t.id==='shCancel')return closeSheet();
+  if(t.dataset.undo){const k=findT(t.dataset.undo);if(k&&k.u===ME&&!k.nom){taskPut(k.id,Object.assign(myTask(k.id),{done:false,diff:0,dt:0}));writeDay(k.d,ts=>ts.filter(x=>x.tid!==k.id));toast('Un-crossed')}return}
+  if(t.dataset.del){const k=findT(t.dataset.del);if(!k||k.u!==ME)return;if(!canDel(k)){toast('Locked in: no take-backs');render();return}taskDel(k.id);return}
+  if(t.dataset.rx){const k=findT(t.dataset.id);if(k&&k.u!==ME)react(k,t.dataset.rx);return}
+  if(t.dataset.fl){const k=findT(t.dataset.fl);if(k&&k.u!==ME)react(k,'flag');return}
+  if(t.dataset.rc)return openRc(t.dataset.rc);
+  if(t.id==='rsCancel')return closeRc();
+  if(t.id==='rsSave')return saveRc();
+  if(t.dataset.vote){const [u]=t.dataset.vote.split('~');if(u===ME)return;const had=!!myVote();setVote(t.dataset.vote);toast(had?`🗳 Vote moved to ${name(u)}`:`🗳 Vote given to ${name(u)}`);return}
+  if(t.dataset.unvote){setVote(null);toast('Vote taken back');return}
+  if(t.dataset.again!==undefined){const off=dayTab==='tomorrow'?1:0;if(off&&new Date().getHours()<18){toast('Tomorrow opens at 6 pm');return}addTask(t.dataset.again,off);toast('⟳ Back on the board');return}
+  if(t.dataset.unhof){if(armed!==t.dataset.unhof){armed=t.dataset.unhof;render();return}const id=armed;armed=null;const hp=`users/${ME}/hof/${id}`;w(hp,()=>db.doc(hp).delete());if(CID&&(raw.noms.get(ME)||new Map()).has(id)){const p=crewPath('noms/'+id);w(p,()=>db.doc(p).update({status:'down'}))}toast('Taken down');return}
+  if(t.dataset.kick&&OWNER){const id=t.dataset.kick;if(armed!=='kick'+id){armed='kick'+id;render();return}armed=null;db.doc(`crews/${CID}/members/${id}`).delete().then(()=>{toast('Removed from the crew');go('crew')}).catch(()=>toast('Couldn’t remove them'));return}
+});
+for(const s of [sheet,rsheet,hsheet,ksheet,vsheet])s.addEventListener('click',e=>{if(e.target===s){s.classList.remove('open');pending=null;rcFor=null;refresh()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&anySheetOpen()){stopVoice();for(const s of [sheet,rsheet,hsheet,ksheet,vsheet])s.classList.remove('open');pending=null;rcFor=null;refresh()}
+  if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.why){e.preventDefault();toast(e.target.dataset.why)}});
+document.addEventListener('submit',e=>{
+  if(e.target.id==='newCrewF'){e.preventDefault();createCrew(document.getElementById('crewName').value);return}
+  if(e.target.id!=='addF')return;e.preventDefault();if(!db||!ME||phase!=='ready')return;
+  const inp=document.getElementById('addT'),txt=inp.value.trim();if(!txt)return;
+  const off=dayTab==='tomorrow'?1:0;if(off&&new Date().getHours()<18){toast('Tomorrow opens at 6 pm');return}
+  addTask(txt,off);inp.value='';toast(off?'Added to tomorrow':'On the board');
+});
+
+(function boot(){
+  const el=document.getElementById('boot'),log=document.getElementById('bootLog'),ty=document.getElementById('bootType'),tx=document.getElementById('bootTxt');
+  const cv=document.getElementById('rain'),cx=cv.getContext&&cv.getContext('2d');let raf=0,cols=[],fs=16;
+  const glyphs='ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789eXe.$#{}<>=+';
+  function size(){if(!cx)return;const r=devicePixelRatio||1;cv.width=innerWidth*r;cv.height=innerHeight*r;cx.setTransform(r,0,0,r,0,0);cols=Array.from({length:Math.ceil(innerWidth/fs)},()=>Math.random()*-40)}
+  let last=0;function rain(t){raf=requestAnimationFrame(rain);if(t-last<50)return;last=t;
+    cx.fillStyle='rgba(11,13,12,.12)';cx.fillRect(0,0,innerWidth,innerHeight);cx.font=fs+"px 'JetBrains Mono',monospace";
+    cols.forEach((y,i)=>{const ch=glyphs[Math.random()*glyphs.length|0];cx.fillStyle=Math.random()<.04?'#e8f5ec':'#2fbf6e';cx.fillText(ch,i*fs,y*fs);cols[i]=y*fs>innerHeight&&Math.random()>.975?0:y+1})}
+  if(cx){size();addEventListener('resize',size);raf=requestAnimationFrame(rain)}
+  const done=()=>{el.classList.add('out');setTimeout(()=>{cancelAnimationFrame(raf);removeEventListener('resize',size);el.remove()},500)};
+  el.addEventListener('click',done);
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){setTimeout(done,300);return}
+  const L=['<em>$</em> <b>./exe --crew --today</b>','<em>[scan]</em> procrastination detected ........ <b>yes</b>','later = <b>undefined</b>; // not today','<em>[boot]</em> mounting board ........ ok','const tomorrow = <b>null</b>;','<em>[sync]</em> crew/*/tasks ........ ok','for (const task of today) {','  if (!task.done) execute(task);','}','<em>[sync]</em> leaderboard: daily | monthly | 12m ... ok','<em>[rank]</em> intern → … → the_executor','<em>[hof ]</em> hall_of_fame.race(22d) ... ok','<em>[lock]</em> tasks.lock(after = 1h) ... ok','score += difficulty; // 1 | 2 | 3','<em>[gem ]</em> 💎 craft signals ........ ok','while (alive) { show_up(); }','<em>[kill]</em> procrastinate() ........ terminated','<em>[ok  ]</em> ready. no more “tomorrow”.'];
+  const filler=()=>Array.from({length:3+Math.random()*5|0},()=>Math.random().toString(16).slice(2,8)).join(' ');
+  let i=0;const tick=setInterval(()=>{log.innerHTML+=(i%2?`<em>${filler()}</em>`:L[(i/2)|0]||'')+'\n';log.scrollTop=1e9;i++;
+    if(i>=L.length*2-1){clearInterval(tick);setTimeout(()=>{log.style.display='none';ty.classList.add('on');
+      const word=[ '.','e','<b>X</b>','e'];let j=0;setTimeout(function step(){if(j>=word.length){setTimeout(done,1100);return}tx.innerHTML+=word[j++];setTimeout(step,260)},900)},500)}},85);
+})();
+const h=location.hash.slice(1);
+{const m=h.match(/^join=([a-z0-9]{6,40})\.([a-z0-9]{4,12})$/i);if(m){inviteCid=m[1];inviteCode=m[2].toLowerCase();try{history.replaceState(null,'',location.pathname)}catch(e){}}}
+if(['today','crew','board','hof'].includes(h))view=h;
+render();start();
+let lastDay=today();setInterval(()=>{if(today()!==lastDay){lastDay=today();if(new Date().getHours()<18&&dayTab==='tomorrow')dayTab='today'}if(!anySheetOpen())render();schedule()},60000);
+}
+</script>
+</body>
+</html>
