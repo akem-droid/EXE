@@ -159,6 +159,7 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 .quote{margin:8px 0 18px;min-height:190px;transition:opacity .35s}.quote.fade{opacity:0}
 .quote blockquote{margin:0;font:400 clamp(24px,6.4vw,32px)/1.25 Kalam,cursive;color:var(--blue);text-wrap:balance}
 .quote figcaption{margin-top:10px;font-size:14px;color:var(--muted)}
+.remind{margin:16px 0 0;font-size:14px;color:var(--muted)}
 .mic{padding:0 12px;background:var(--chip);color:var(--ink);font-size:18px}
 .vrow{display:flex;gap:8px;align-items:center;margin:6px 0}.vrow input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:0;background:var(--chip);color:var(--ink);min-height:44px}
 .invite code{display:block;padding:10px 12px;border-radius:10px;background:var(--chip);font-size:13px;overflow-wrap:anywhere}
@@ -248,6 +249,7 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getMessaging,getToken,isSupported as msgSupported} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 import {initializeFirestore,persistentLocalCache,doc as fsDoc,collection as fsCol,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
 /* ===== Firebase project (public web config: safe to ship; security lives in the Firestore rules) ===== */
@@ -259,6 +261,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
+const VAPID_KEY='__VAPID__';
 const FB_READY=!!(firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith('PASTE'));
 let fbApp=null,auth=null,fdb=null;
 if(FB_READY){fbApp=initializeApp(firebaseConfig);auth=getAuth(fbApp);fdb=initializeFirestore(fbApp,{localCache:persistentLocalCache()})}
@@ -490,6 +493,7 @@ async function start(){
     if(!me0.exists)await db.doc(`users/${ME}`).set({name:myName,created:NOW(),crews:[]}).catch(()=>{});
     else if(me0.data().name!==myName)db.doc(`users/${ME}`).update({name:myName}).catch(()=>{});
     myCrews=me0.exists&&Array.isArray(me0.data().crews)?me0.data().crews.map(String):[];
+    db.doc(`users/${ME}/private/push`).get().then(d=>{push=d.exists?d.data():null;render()}).catch(()=>{});
     db.doc(`users/${ME}/private/prefs`).get().then(d=>{const k=d.exists&&d.data().skin;if(typeof k==='string'&&k!==skin)applySkin(k)}).catch(()=>{});
     meSubs.push(db.collection(`users/${ME}/tasks`).onSnapshot(s=>{const m=new Map();for(const d of s.docs){const x=d.data();if(x)m.set(d.id,x)}raw.mine=m;refresh()},quiet));
     meSubs.push(db.doc(`users/${ME}/private/recent`).onSnapshot(s=>{const l=s.exists&&s.data().list;raw.recent=Array.isArray(l)?l.filter(x=>x&&typeof x.t==='string').map(x=>({t:str(x.t,90),h:str(x.h,16)})):[];},quiet));
@@ -580,6 +584,30 @@ function vGate(){
   const msg={loading:['Loading your board…',''],setup:['Almost there.','This copy of .eXe isn’t connected to Firebase yet.'],error:['Can’t reach .eXe right now.','Check your connection and reopen the app.']}[phase]||['Loading…',''];
   return `<section class="board"><h1 class="date">${esc(msg[0])}</h1>${msg[1]?`<p class="sub">${esc(msg[1])}</p>`:''}</section>`}
 
+/* ---------- evening reminder (web push) ---------- */
+let push=null,pushBusy=false,pushPick=false;
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const hourLbl=h=>`${((h+11)%12)+1} ${h<12?'am':'pm'}`;
+function remindRow(){
+  if(!VAPID_KEY||VAPID_KEY.startsWith('__'))return '';
+  if(push&&push.on)return `<p class="remind">🔔 Reminder on · ${hourLbl(push.hour)} if your board isn’t done · <button class="lnk" id="remPick">change</button> · <button class="lnk" id="remOff">turn off</button></p>${pushPick?pickRow():''}`;
+  if(isIOS&&!standalone)return '<p class="remind">🔔 Want an evening nudge? On iPhone, add .eXe to your Home Screen first (Safari → Share → Add to Home Screen), then open it from there.</p>';
+  return `<p class="remind"><button class="lnk" id="remPick">🔔 Remind me in the evening if my board isn’t done</button></p>${pushPick?pickRow():''}`}
+const pickRow=()=>`<div class="again">${[18,19,20,21,22].map(h=>`<button class="ag" data-remh="${h}">${hourLbl(h)}</button>`).join('')}</div>`;
+async function enableReminder(hour){
+  if(pushBusy)return;pushBusy=true;
+  try{
+    if(!(await msgSupported())){toast('This browser can’t do notifications');return}
+    const perm=await Notification.requestPermission();if(perm!=='granted'){toast('Notifications are blocked. Allow them in your settings.');return}
+    const reg=await navigator.serviceWorker.register('firebase-messaging-sw.js');
+    const token=await getToken(getMessaging(fbApp),{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
+    if(!token){toast('Couldn’t switch on reminders');return}
+    const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Toronto';
+    push={on:true,hour,tz,token,updated:NOW()};await db.doc(`users/${ME}/private/push`).set(push);
+    pushPick=false;toast(`🔔 Reminder set for ${hourLbl(hour)}`);render()
+  }catch(e){console.warn(e);toast('Couldn’t switch on reminders')}finally{pushBusy=false}}
+async function disableReminder(){push=Object.assign({},push||{},{on:false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast('Reminder off');render()}
+
 function vToday(){
   if(phase!=='ready')return vGate();
   const t=today(), tw=addDays(t,1), mine=S.tasks.filter(k=>k.u===ME), open=new Date().getHours()>=18;
@@ -596,7 +624,7 @@ function vToday(){
   const hist=[1,2,3].map(i=>addDays(t,-i)).map(d=>({d,ks:mine.filter(k=>k.d===d)})).filter(x=>x.ks.length);
   return `${seg}<section class="board"><h1 class="date">${esc(nice(t))}</h1>
     <p class="sub">Tomorrow doesn’t exist. What are you executing today?</p>${form}
-    <ul class="tasks">${td.length?td.map(k=>myRow(k,false)).join(''):'<li class="empty">Board is clean. Put the phone down after one thing: write it here.</li>'}</ul></section>
+    <ul class="tasks">${td.length?td.map(k=>myRow(k,false)).join(''):'<li class="empty">Board is clean. Put the phone down after one thing: write it here.</li>'}</ul>${remindRow()}</section>
   ${hist.length?`<h2>Last 3 days</h2>${hist.map(h=>`<h3>${esc(nice(h.d))} · ${h.ks.filter(k=>k.done).reduce((a,k)=>a+k.diff,0)} pts</h3><section class="board"><ul class="tasks">${h.ks.map(k=>myRow(k,true)).join('')}</ul></section>`).join('')}`:''}`}
 
 function crewBar(){
@@ -723,6 +751,9 @@ document.addEventListener('click',e=>{
   if(t.id==='helpX'){hsheet.classList.remove('open');refresh();return}
   if(t.dataset.v)return go(t.dataset.v);
   if(t.id==='signB')return signIn();
+  if(t.id==='remPick'){pushPick=!pushPick;render();return}
+  if(t.id==='remOff')return disableReminder();
+  if(t.dataset.remh)return enableReminder(+t.dataset.remh);
   if(t.id==='joinB')return joinCrew();
   if(t.id==='skipInv'){inviteCid=inviteCode='';phase='ready';render();return}
   if(t.id==='newCrewB'||t.id==='newCrewB2'){newCrewOpen=!newCrewOpen;render();const i=document.getElementById('crewName');if(i)i.focus();return}
