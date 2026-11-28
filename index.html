@@ -261,7 +261,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const VAPID_KEY='__VAPID__';
+const VAPID_KEY='BJkiPBNe7P3As2DcCLBw6oNLB-1fWgoJ1Ak2hoEQ8LXVmsmKi422A9bY4kFZWQ9G8vV5tWoyNoC4tjj4LUURPTE';
 const FB_READY=!!(firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith('PASTE'));
 let fbApp=null,auth=null,fdb=null;
 if(FB_READY){fbApp=initializeApp(firebaseConfig);auth=getAuth(fbApp);fdb=initializeFirestore(fbApp,{localCache:persistentLocalCache()})}
