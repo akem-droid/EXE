@@ -93,4 +93,47 @@ for (const u of users.docs) {
   } catch (e) { console.warn('rx push failed', u.id, e.code); }
   await ref.update({ lastReactPing: Math.max(...hits.map(h => h.at)) });
 }
-console.log(`checked ${users.size} users, sent ${sent} reminders, ${rxSent} reaction pings`);
+// ---- morning #1 ping: who closed yesterday on top of each crew (8–11 am local) ----
+const prevDate = (d) => { const [y, m, dd] = d.split('-').map(Number); const t = new Date(Date.UTC(y, m - 1, dd - 1)); return t.toISOString().slice(0, 10); };
+const dayPts = new Map();
+const ptsOn = async (uid, date) => {
+  const k = uid + '|' + date; if (dayPts.has(k)) return dayPts.get(k);
+  const s = await db.doc(`users/${uid}/days/${date}`).get();
+  const v = s.exists && Array.isArray(s.data().ts) ? s.data().ts.reduce((a, e) => a + Math.max(0, Math.min(3, +e.p || 0)), 0) : 0;
+  dayPts.set(k, v); return v;
+};
+const crewCache = new Map();
+let winSent = 0;
+for (const u of users.docs) {
+  const ref = db.doc(`users/${u.id}/private/push`);
+  const snap = await ref.get();
+  if (!snap.exists) continue;
+  const p = snap.data();
+  if (!p.on || !p.token || p.dailyWinner === false) continue;
+  let now; try { now = localParts(p.tz || 'America/Toronto'); } catch { now = localParts('America/Toronto'); }
+  if (now.hour < 8 || now.hour >= 11 || p.lastWinnerPing === now.date) continue;
+  const y = prevDate(now.date), lines = [];
+  for (const cid of (Array.isArray(u.data().crews) ? u.data().crews : [])) {
+    if (!crewCache.has(cid)) {
+      const [c, mem] = await Promise.all([db.doc(`crews/${cid}`).get(), db.collection(`crews/${cid}/members`).get()]);
+      crewCache.set(cid, { name: c.exists ? c.data().name : 'your crew', members: mem.docs.map(m => ({ id: m.id, name: m.data().name || 'Someone' })) });
+    }
+    const crew = crewCache.get(cid);
+    if (!crew.members.some(m => m.id === u.id) || crew.members.length < 2) continue;
+    const scores = await Promise.all(crew.members.map(async m => ({ ...m, p: await ptsOn(m.id, y) })));
+    const top = Math.max(...scores.map(s => s.p));
+    if (top <= 0) continue;
+    const winners = scores.filter(s => s.p === top);
+    const meWon = winners.some(w => w.id === u.id);
+    if (winners.length > 1) lines.push(`${winners.map(w => w.id === u.id ? 'You' : w.name).join(' & ')} tied for #1 in ${crew.name} yesterday (${top} pts).`);
+    else if (meWon) lines.push(`🏆 You closed yesterday at #1 in ${crew.name} with ${top} pts. Defend it.`);
+    else lines.push(`🏆 ${winners[0].name} closed yesterday at #1 in ${crew.name} with ${top} pts. Your move.`);
+  }
+  await ref.update({ lastWinnerPing: now.date });
+  if (!lines.length) continue;
+  try {
+    await admin.messaging().send({ token: p.token, notification: { title: '.eXe', body: lines.slice(0, 2).join(' ') }, webpush: { fcmOptions: { link: APP_URL + '#board' }, notification: { icon: APP_URL + 'icon-192.png', tag: 'exe-winner' } } });
+    winSent++;
+  } catch (e) { console.warn('winner push failed', u.id, e.code); }
+}
+console.log(`checked ${users.size} users, sent ${sent} reminders, ${rxSent} reaction pings, ${winSent} #1 pings`);
