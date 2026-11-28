@@ -230,7 +230,8 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
   <p>To enter the race: a 3, a receipt, and 💎 from the whole crew within 24 hours (one nominee per person per month). Everyone holds one vote across the nominees and can move it any time. After 22 days a nominee goes in unless another nominee in that window has more votes. Ties all go in. 💎 lock once a task is in the race. Entries stay until their owner takes them down.</p>
   <h5>Install it</h5>
   <p>On iPhone: open .eXe in Safari, tap Share, then Add to Home Screen. It opens full screen like a normal app.</p>
-  <p style="margin-top:12px"><button class="lnk" id="signOut">Sign out</button></p>
+  <p style="margin-top:12px"><a class="lnk" href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <button class="lnk" id="signOut">Sign out</button> · <button class="lnk" id="delAcct" style="color:var(--red)">Delete my account</button></p>
+  <p class="sub" id="delMsg" hidden style="color:var(--red)">This permanently deletes your board, points, rank, Hall of Fame and crew memberships. It can’t be undone. Tap “Delete my account” again to confirm.</p>
   <button class="btn" id="helpX" style="width:100%;margin-top:8px">Got it</button>
 </div></div>
 <div class="sheet" id="ksheet" role="dialog" aria-modal="true" aria-labelledby="kT"><div class="pn hp">
@@ -248,7 +249,7 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
 
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,GoogleAuthProvider,signInWithPopup,signInWithRedirect,onAuthStateChanged,signOut,deleteUser,reauthenticateWithPopup} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {getMessaging,getToken,isSupported as msgSupported} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 import {initializeFirestore,persistentLocalCache,doc as fsDoc,collection as fsCol,getDoc,setDoc,updateDoc,deleteDoc,onSnapshot} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 {
@@ -531,6 +532,21 @@ async function leaveCrew(){
   try{await db.doc(`crews/${cid}/members/${ME}`).delete()}catch(e){}
   for(const [tid] of raw.mine){const p=`crews/${cid}/members/${ME}/tasks/${tid}`;w(p,()=>db.doc(p).delete())}
   await saveCrews(myCrews.filter(c=>c!==cid));openCrewView(myCrews[0]||null);toast('You left the crew. Your rank stays with you.')}
+async function deleteAccount(){
+  if(!ME||!auth.currentUser)return;
+  const btn=document.getElementById('delAcct');if(btn){btn.disabled=true;btn.textContent='Deleting…'}
+  const del=async p=>{try{await db.doc(p).delete()}catch(e){}};
+  const delCol=async p=>{try{await new Promise((res,rej)=>{const un=db.collection(p).onSnapshot(async snap=>{un();for(const d of snap.docs)await del(p+'/'+d.id);res()},rej)})}catch(e){}};
+  try{
+    for(const c of myCrews){for(const sub of ['tasks','reacts','noms'])await delCol(`crews/${c}/members/${ME}/${sub}`);await del(`crews/${c}/members/${ME}`)}
+    for(const sub of ['tasks','days','hof','private'])await delCol(`users/${ME}/${sub}`);
+    await del(`users/${ME}`);
+    try{await deleteUser(auth.currentUser)}
+    catch(e){if(e&&e.code==='auth/requires-recent-login'){await reauthenticateWithPopup(auth.currentUser,new GoogleAuthProvider());await deleteUser(auth.currentUser)}else throw e}
+    try{localStorage.clear()}catch(e){}
+    hsheet.classList.remove('open');toast('Your account is deleted. Goodbye, and good luck out there.');setTimeout(()=>location.reload(),2500)
+  }catch(e){console.warn(e);toast('Couldn’t finish deleting. Try again, or sign in again first.');if(btn){btn.disabled=false;btn.textContent='Delete my account'}}
+}
 function signIn(){const p=new GoogleAuthProvider();signInWithPopup(auth,p).catch(e=>{if(e&&(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment'))signInWithRedirect(auth,p);else if(e&&e.code!=='auth/popup-closed-by-user')toast('Sign-in failed. Try again.')})}
 
 /* ---------- views ---------- */
@@ -580,14 +596,14 @@ const QUOTES=[
  ['Never put off till to-morrow what you can do to-day.','Thomas Jefferson','A Decalogue of Canons'],
 ];
 let qOrder=[],qTimer=null,qFirst=true,qLast=-1;
-function nextQuote(){if(qFirst){qFirst=false;const f=QUOTES.findIndex(x=>x[0].startsWith(Math.random()<.5?'It is not that we have little time':'Everything else belongs to others'));qLast=f;return QUOTES[f]}if(!qOrder.length){qOrder=QUOTES.map((_,i)=>i);for(let i=qOrder.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[qOrder[i],qOrder[j]]=[qOrder[j],qOrder[i]]}}let i=qOrder.pop();if(i===qLast&&qOrder.length){qOrder.unshift(i);i=qOrder.pop()}qLast=i;return QUOTES[i]}
+function nextQuote(){if(qFirst){qFirst=false;const want=Math.random()<.5?'It is not that we have little time':'Everything else belongs to others';const f=Math.max(0,QUOTES.findIndex(x=>x[0].startsWith(want)));qLast=f;return QUOTES[f]}if(!qOrder.length){qOrder=QUOTES.map((_,i)=>i);for(let i=qOrder.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[qOrder[i],qOrder[j]]=[qOrder[j],qOrder[i]]}}let i=qOrder.pop();if(i===qLast&&qOrder.length){qOrder.unshift(i);i=qOrder.pop()}qLast=i;return QUOTES[i]}
 function showQuote(){const el=document.getElementById('quote');if(!el){clearInterval(qTimer);qTimer=null;return}
   const [q,a,src]=nextQuote();el.classList.add('fade');setTimeout(()=>{el.querySelector('blockquote').textContent='“'+q+'”';el.querySelector('figcaption').textContent=`${a} · ${src}`;el.classList.remove('fade')},350)}
 function quoteBlock(){const [q,a,src]=nextQuote();if(!qTimer)qTimer=setInterval(showQuote,7000);
   return `<figure class="quote" id="quote"><blockquote>“${esc(q)}”</blockquote><figcaption>${esc(a)} · ${esc(src)}</figcaption></figure>`}
 function vGate(){
   if(phase==='signin')return `<section class="board">${quoteBlock()}<p class="sub">.eXe is for procrastinators. Tomorrow doesn’t exist: write today’s list, cross it off, and let your crew watch you do it.</p>
-    <button class="btn gbtn" id="signB" style="width:100%;margin-top:10px">Continue with Google</button>${inviteCid?'<p class="sub" style="margin-top:12px">You’ve got an invite. Sign in and you’re one tap from joining.</p>':''}</section>`;
+    <button class="btn gbtn" id="signB" style="width:100%;margin-top:10px">Continue with Google</button><p class="sub" style="margin-top:10px;font-size:13px">By continuing you agree to how we handle data in our <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>${inviteCid?'<p class="sub" style="margin-top:12px">You’ve got an invite. Sign in and you’re one tap from joining.</p>':''}</section>`;
   if(phase==='invite')return `<section class="board"><h1 class="date">You’re invited</h1><p class="sub">Signed in as ${esc(myName)}. Join the crew to share boards, a leaderboard and a Hall of Fame. Your rank and points stay yours, whatever crew you’re in.</p>
     <button class="btn" id="joinB" style="width:100%;margin-top:10px">Join the crew</button>${joinErr?`<p class="sub" style="color:var(--red);margin-top:10px">${esc(joinErr)}</p>`:''}
     <p style="margin-top:10px"><button class="lnk" id="skipInv">Not now</button></p></section>`;
@@ -773,6 +789,7 @@ document.addEventListener('click',e=>{
   if(t.id==='newCrewB'||t.id==='newCrewB2'){newCrewOpen=!newCrewOpen;render();const i=document.getElementById('crewName');if(i)i.focus();return}
   if(t.dataset.cid){if(t.dataset.cid!==CID){openCrewView(t.dataset.cid);openCrew.clear()}return}
   if(t.id==='leaveB'){if(armed!=='leave'){armed='leave';render();return}armed=null;leaveCrew();return}
+  if(t.id==='delAcct'){const m=document.getElementById('delMsg');if(m.hidden){m.hidden=false;return}return deleteAccount()}
   if(t.id==='signOut'){hsheet.classList.remove('open');signOut(auth).then(()=>location.reload());return}
   if(t.id==='copyInv'){const link=`${location.origin}${location.pathname}#join=${CID}.${crewDoc&&crewDoc.code}`;(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast('Invite link copied')).catch(()=>toast('Press and hold the link to copy it'));return}
   if(t.id==='newInv'&&OWNER){if(armed!=='newinv'){armed='newinv';render();return}armed=null;db.doc(`crews/${CID}`).update({code:randCode()}).then(()=>toast('New link ready. Old links are dead.'));return}
