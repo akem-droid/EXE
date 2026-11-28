@@ -15,7 +15,16 @@ const localParts = (tz) => {
   return { date: `${p.year}-${p.month}-${p.day}`, hour: +p.hour };
 };
 
+const TEST = process.env.TEST_SEND === 'true';
 const users = await db.collection('users').get();
+if (TEST) {
+  // Test mode: one sample notification to whoever switched reminders on most recently.
+  let best = null;
+  for (const u of users.docs) { const s = await db.doc(`users/${u.id}/private/push`).get(); if (s.exists && s.data().on && s.data().token && (!best || (s.data().updated || 0) > (best.updated || 0))) best = s.data(); }
+  if (!best) { console.log('no one has reminders on'); process.exit(0); }
+  await admin.messaging().send({ token: best.token, notification: { title: '.eXe', body: 'Test: this is what your evening reminder looks like. ✅' }, webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_URL + 'icon-192.png' } } });
+  console.log('test sent'); process.exit(0);
+}
 let sent = 0;
 for (const u of users.docs) {
   const ref = db.doc(`users/${u.id}/private/push`);
