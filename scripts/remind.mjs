@@ -34,7 +34,7 @@ for (const u of users.docs) {
   if (!p.on || !p.token || typeof p.hour !== 'number') continue;
   let now;
   try { now = localParts(p.tz || 'America/Toronto'); } catch { now = localParts('America/Toronto'); }
-  if (now.hour < p.hour || now.hour > p.hour + 1 || p.lastSent === now.date) continue;
+  if (now.hour < p.hour || p.lastSent === now.date) continue; // any time from the chosen hour until midnight
   const tasks = await db.collection(`users/${u.id}/tasks`).where('d', '==', now.date).get();
   const open = tasks.docs.filter(d => d.data().done !== true).length;
   if (!open) { await ref.update({ lastSent: now.date }); continue; }
@@ -111,7 +111,7 @@ for (const u of users.docs) {
   const p = snap.data();
   if (!p.on || !p.token || p.dailyWinner === false) continue;
   let now; try { now = localParts(p.tz || 'America/Toronto'); } catch { now = localParts('America/Toronto'); }
-  if (now.hour < 8 || now.hour >= 11 || p.lastWinnerPing === now.date) continue;
+  if (now.hour < 8 || now.hour >= 15 || p.lastWinnerPing === now.date) continue; // 8 am – 3 pm
   const y = prevDate(now.date), lines = [];
   for (const cid of (Array.isArray(u.data().crews) ? u.data().crews : [])) {
     if (!crewCache.has(cid)) {
