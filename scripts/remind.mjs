@@ -136,4 +136,22 @@ for (const u of users.docs) {
     winSent++;
   } catch (e) { console.warn('winner push failed', u.id, e.code); }
 }
-console.log(`checked ${users.size} users, sent ${sent} reminders, ${rxSent} reaction pings, ${winSent} #1 pings`);
+// ---- 9 am nudge: nothing on today's board yet ----
+let amSent = 0;
+for (const u of users.docs) {
+  const ref = db.doc(`users/${u.id}/private/push`);
+  const snap = await ref.get();
+  if (!snap.exists) continue;
+  const p = snap.data();
+  if (!p.on || !p.token || p.morningNudge === false) continue;
+  let now; try { now = localParts(p.tz || 'America/Toronto'); } catch { now = localParts('America/Toronto'); }
+  if (now.hour < 9 || now.hour >= 12 || p.lastMorningNudge === now.date) continue;
+  const today = await db.collection(`users/${u.id}/tasks`).where('d', '==', now.date).limit(1).get();
+  await ref.update({ lastMorningNudge: now.date });
+  if (!today.empty) continue;
+  try {
+    await admin.messaging().send({ token: p.token, notification: { title: '.eXe', body: 'Plan a list upon waking, before acedia awakes.' }, webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_URL + 'icon-192.png', tag: 'exe-morning' } } });
+    amSent++;
+  } catch (e) { console.warn('morning push failed', u.id, e.code); }
+}
+console.log(`checked ${users.size} users, sent ${sent} reminders, ${rxSent} reaction pings, ${winSent} #1 pings, ${amSent} morning nudges`);
