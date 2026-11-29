@@ -123,7 +123,7 @@ nav.tabs button.on{color:var(--ink)}nav.tabs button.on b{color:var(--green)}
 #rsN{width:100%;margin-top:10px;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:0;background:var(--chip)!important;background:transparent;color:var(--ink);resize:vertical}
 button.who{font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:0}
 button.badge{border:0;cursor:pointer}
-.ttl{background:#f1f1ee;color:#141414}.ttl.wanted{background:#ffe9e5;color:#c22a18}.ttl.heavy,.ttl.machine,.ttl.sweep{background:#e4f6ec;color:#0e7a3e}.ttl.spec{background:#e6ebff;color:var(--blue)}.ttl.wild{background:#ffe9e5;color:var(--red)}
+.ttl{background:#f1f1ee;color:#141414}.ttl.wanted{background:#ffe9e5;color:#c22a18}.ttl.heavy,.ttl.machine,.ttl.sweep{background:#e4f6ec;color:#0e7a3e}.ttl.hubris{background:#fff3d6;color:#9a6a00}.ttl.bummer{background:#eceaf7;color:#4b3fa3}.ttl.spec{background:#e6ebff;color:var(--blue)}.ttl.wild{background:#ffe9e5;color:var(--red)}
 #hdTitle .badge{padding:3px 8px}
 .again{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px;font-size:13px;color:var(--muted)}
 .ag{min-height:36px;padding:0 12px;border-radius:999px;background:var(--chip);font-size:14px;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -353,6 +353,11 @@ function bannersOf(u){
     // Heavy Lifter (week)
     const h7=win(end,7).flatMap(on).filter(e=>e.p===3).length;
     if(h7>=10)add('heavy','🏋️','Heavy Lifter',`🏋️ Heavy Lifter: ${h7} threes this week.`,20+fresh);
+    // Hubris (a week of almost nothing but 3s)
+    const w7=win(end,7).flatMap(on),threes=w7.filter(e=>e.p===3).length;
+    if(w7.length>=8&&threes/w7.length>=.9)add('hubris','👑','Hubris',`👑 Hubris: ${threes} of ${w7.length} tasks this week rated a 3. Everything’s heavy, apparently.`,58+fresh);
+    // Bummer (yesterday's board, nothing crossed off)
+    if(end===y){const yk=S.tasks.filter(k=>k.u===u&&k.d===y);if(yk.length>=2&&!yk.some(k=>k.done))add('bummer','🫠','Bummer',`🫠 Bummer: ${yk.length} tasks on the board yesterday, none crossed off. New board, new day.`,65)}
     // Most Wanted (week of flags)
     const fl=[...raw.reacts].reduce((a,[r,m])=>a+[...m.values()].filter(x=>x.o===u&&x.flag===true&&okDate(x.d)&&x.d>addDays(end,-7)&&x.d<=end).length,0);
     if(fl>=3)add('wanted','🚩','Most Wanted',`🚩 Most Wanted: ${fl} flags this week. The crew has questions.`,30+fresh);
