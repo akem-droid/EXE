@@ -123,7 +123,7 @@ nav.tabs button.on{color:var(--ink)}nav.tabs button.on b{color:var(--green)}
 #rsN{width:100%;margin-top:10px;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:0;background:var(--chip)!important;background:transparent;color:var(--ink);resize:vertical}
 button.who{font-weight:600;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:0}
 button.badge{border:0;cursor:pointer}
-.ttl{background:#f1f1ee;color:#141414}.ttl.wanted{background:#ffe9e5;color:#c22a18}.ttl.heavy,.ttl.machine,.ttl.sweep{background:#e4f6ec;color:#0e7a3e}.ttl.delusion{background:#fff3d6;color:#9a6a00}.ttl.bummer{background:#eceaf7;color:#4b3fa3}.ttl.spec{background:#e6ebff;color:var(--blue)}.ttl.wild{background:#ffe9e5;color:var(--red)}
+.ttl{background:#f1f1ee;color:#141414}.ttl.wanted{background:#ffe9e5;color:#c22a18}.ttl.heavy,.ttl.machine,.ttl.sweep{background:#e4f6ec;color:#0e7a3e}.ttl.hubris,.ttl.all3{background:#fff3d6;color:#9a6a00}.ttl.main{background:#ffe4ef;color:#b0245f}.ttl.delusion{background:#fff3d6;color:#9a6a00}.ttl.bummer{background:#eceaf7;color:#4b3fa3}.ttl.spec{background:#e6ebff;color:var(--blue)}.ttl.wild{background:#ffe9e5;color:var(--red)}
 #hdTitle .badge{padding:3px 8px}
 .again{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 4px;font-size:13px;color:var(--muted)}
 .ag{min-height:36px;padding:0 12px;border-radius:999px;background:var(--chip);font-size:14px;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -353,6 +353,14 @@ function bannersOf(u){
     // Heavy Lifter (week)
     const h7=win(end,7).flatMap(on).filter(e=>e.p===3).length;
     if(h7>=10)add('heavy','🏋️','Heavy Lifter',`🏋️ Heavy Lifter: ${h7} threes this week.`,20+fresh);
+    // Hubris (a week of almost nothing but 3s)
+    const w7=win(end,7).flatMap(on),threes=w7.filter(e=>e.p===3).length;
+    if(w7.length>=8&&threes/w7.length>=.9)add('hubris','👑','Hubris',`👑 Hubris: ${threes} of ${w7.length} tasks this week rated a 3. Everything’s heavy, apparently.`,57+fresh);
+    // Everything's a 3 (one day, every task rated 3)
+    const dd=on(end);if(dd.length>=4&&dd.every(e=>e.p===3))add('all3','⚖️','Everything’s a 3',`⚖️ Everything’s a 3: ${dd.length} tasks in a day, all rated Heavy. Sure.`,59+fresh);
+    // Main Character (most reactions in the crew this week)
+    if(end===t){const rxOf=id=>[...raw.reacts].reduce((a,[r,m])=>r===id?a:a+[...m.values()].filter(x=>x.o===id&&okDate(x.d)&&x.d>addDays(t,-7)).reduce((b,x)=>b+['fire','clap','flex','lol','gem'].filter(k=>x[k]===true).length,0),0);
+      const mine=rxOf(u);if(mine>=5&&S.users.every(o=>o.id===u||rxOf(o.id)<mine))add('main','🎬','Main Character',`🎬 Main Character: ${mine} reactions this week, the most in the crew. Everyone’s watching.`,61)}
     // Delusion (big boards every day, barely any follow-through)
     if(end===y){const d3=[y,addDays(y,-1),addDays(y,-2)].map(d=>S.tasks.filter(k=>k.u===u&&k.d===d));
       const wrote=d3.reduce((a,l)=>a+l.length,0),did=d3.reduce((a,l)=>a+l.filter(k=>k.done).length,0);
