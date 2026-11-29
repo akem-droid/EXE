@@ -665,7 +665,7 @@ function vToday(){
   const td=mine.filter(k=>k.d===t).sort((a,b)=>a.done-b.done);
   const hist=[1,2,3].map(i=>addDays(t,-i)).map(d=>({d,ks:mine.filter(k=>k.d===d)})).filter(x=>x.ks.length);
   return `${seg}<section class="board"><h1 class="date">${esc(nice(t))}</h1>
-    <p class="sub">Tomorrow doesn’t exist. What are you executing today?</p>${form}
+    <p class="sub">What are you executing today?</p>${form}
     <ul class="tasks">${td.length?td.map(k=>myRow(k,false)).join(''):'<li class="empty">Board is clean. Put the phone down after one thing: write it here.</li>'}</ul>${remindRow()}</section>
   ${hist.length?`<h2>Last 3 days</h2>${hist.map(h=>`<h3>${esc(nice(h.d))} · ${h.ks.filter(k=>k.done).reduce((a,k)=>a+k.diff,0)} pts</h3><section class="board"><ul class="tasks">${h.ks.map(k=>myRow(k,true)).join('')}</ul></section>`).join('')}`:''}`}
 
