@@ -143,7 +143,7 @@ for (const u of users.docs) {
   const snap = await ref.get();
   if (!snap.exists) continue;
   const p = snap.data();
-  if (!p.on || !p.token || p.morningNudge === false) continue;
+  if (!p.token) continue; // no opt-out: an empty board at 9 am always gets nudged
   let now; try { now = localParts(p.tz || 'America/Toronto'); } catch { now = localParts('America/Toronto'); }
   if (now.hour < 9 || now.hour >= 12 || p.lastMorningNudge === now.date) continue;
   const today = await db.collection(`users/${u.id}/tasks`).where('d', '==', now.date).limit(1).get();

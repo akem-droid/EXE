@@ -630,7 +630,7 @@ const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),standalone=matchMedia('(d
 const hourLbl=h=>`${((h+11)%12)+1} ${h<12?'am':'pm'}`;
 function remindRow(){
   if(!VAPID_KEY||VAPID_KEY.startsWith('__'))return '';
-  if(push&&push.on)return `<p class="remind">🔔 Reminder on · ${hourLbl(push.hour)} if your board isn’t done · <button class="lnk" id="remPick">change</button> · <button class="lnk" id="remOff">turn off</button><br>💬 Reaction pings ${push.reactPings===false?'off':'on'} · <button class="lnk" id="rxPing">${push.reactPings===false?'turn on':'turn off'}</button><br>🏆 Morning #1 ping ${push.dailyWinner===false?'off':'on'} · <button class="lnk" id="winPing">${push.dailyWinner===false?'turn on':'turn off'}</button><br>☀️ 9 am nudge if your board is empty ${push.morningNudge===false?'off':'on'} · <button class="lnk" id="amPing">${push.morningNudge===false?'turn on':'turn off'}</button></p>${pushPick?pickRow():''}`;
+  if(push&&push.on)return `<p class="remind">🔔 Reminder on · ${hourLbl(push.hour)} if your board isn’t done · <button class="lnk" id="remPick">change</button> · <button class="lnk" id="remOff">turn off</button><br>💬 Reaction pings ${push.reactPings===false?'off':'on'} · <button class="lnk" id="rxPing">${push.reactPings===false?'turn on':'turn off'}</button><br>🏆 Morning #1 ping ${push.dailyWinner===false?'off':'on'} · <button class="lnk" id="winPing">${push.dailyWinner===false?'turn on':'turn off'}</button></p>${pushPick?pickRow():''}`;
   if(isIOS&&!standalone)return '<p class="remind">🔔 Want an evening nudge? On iPhone, add .eXe to your Home Screen first (Safari → Share → Add to Home Screen), then open it from there.</p>';
   return `<p class="remind"><button class="lnk" id="remPick">🔔 Remind me in the evening if my board isn’t done</button></p>${pushPick?pickRow():''}`}
 const pickRow=()=>`<div class="again">${[18,19,20,21,22].map(h=>`<button class="ag" data-remh="${h}">${hourLbl(h)}</button>`).join('')}</div>`;
@@ -648,7 +648,6 @@ async function enableReminder(hour){
   }catch(e){console.warn(e);toast('Couldn’t switch on reminders')}finally{pushBusy=false}}
 async function toggleReactPings(){push=Object.assign({},push||{},{reactPings:push&&push.reactPings===false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast(push.reactPings?'Reaction pings on':'Reaction pings off');render()}
 async function toggleWinPings(){push=Object.assign({},push||{},{dailyWinner:push&&push.dailyWinner===false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast(push.dailyWinner?'Morning #1 ping on':'Morning #1 ping off');render()}
-async function toggleAmPings(){push=Object.assign({},push||{},{morningNudge:push&&push.morningNudge===false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast(push.morningNudge?'9 am nudge on':'9 am nudge off');render()}
 async function disableReminder(){push=Object.assign({},push||{},{on:false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast('Reminder off');render()}
 
 function vToday(){
@@ -798,7 +797,6 @@ document.addEventListener('click',e=>{
   if(t.id==='remOff')return disableReminder();
   if(t.id==='rxPing')return toggleReactPings();
   if(t.id==='winPing')return toggleWinPings();
-  if(t.id==='amPing')return toggleAmPings();
   if(t.dataset.remh)return enableReminder(+t.dataset.remh);
   if(t.id==='joinB')return joinCrew();
   if(t.id==='skipInv'){inviteCid=inviteCode='';phase='ready';render();return}
