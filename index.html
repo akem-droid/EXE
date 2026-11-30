@@ -284,7 +284,7 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
   <p>To enter the race: a 3, a receipt, and 💎 from the whole crew within 24 hours (one nominee per person per month). Everyone holds one vote across the nominees and can move it any time. After 22 days a nominee goes in unless another nominee in that window has more votes. Ties all go in. 💎 lock once a task is in the race. Entries stay until their owner takes them down.</p>
   <h5>Install it</h5>
   <p>On iPhone: open .eXe in Safari, tap Share, then Add to Home Screen. It opens full screen like a normal app.</p>
-  <p style="margin-top:12px"><a class="lnk" href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <button class="lnk" id="signOut">Sign out</button> · <button class="lnk" id="delAcct" style="color:var(--red)">Delete my account</button></p>
+  <p style="margin-top:12px"><a class="lnk" href="privacy.html">Privacy policy</a> · <button class="lnk" id="signOut">Sign out</button> · <button class="lnk" id="delAcct" style="color:var(--red)">Delete my account</button></p>
   <p class="sub" id="delMsg" hidden style="color:var(--red)">This permanently deletes your board, points, rank, Hall of Fame and crew memberships. It can’t be undone. Tap “Delete my account” again to confirm.</p>
   <button class="btn" id="helpX" style="width:100%;margin-top:8px">Got it</button>
 </div></div>
@@ -319,7 +319,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202611300129';
+const APP_VERSION='202611300141';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)){const k='exe-reloaded-'+v;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload()}}}catch(e){}}
@@ -696,7 +696,7 @@ function quoteBlock(){const [q,a,src]=nextQuote();if(!qTimer)qTimer=setInterval(
   return `<figure class="quote" id="quote"><blockquote>“${esc(q)}”</blockquote><figcaption>${esc(a)} · ${esc(src)}</figcaption></figure>`}
 function vGate(){
   if(phase==='signin')return `<section class="board">${quoteBlock()}<p class="sub">.eXe is for procrastinators. Tomorrow doesn’t exist: write today’s list, cross it off, and let your crew watch you do it.</p>
-    <button class="btn gbtn" id="signB" style="width:100%;margin-top:10px">Continue with Google</button><p class="sub" style="margin-top:10px;font-size:13px">By continuing you agree to how we handle data in our <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</p>${inviteCid?'<p class="sub" style="margin-top:12px">You’ve got an invite. Sign in and you’re one tap from joining.</p>':''}</section>`;
+    <button class="btn gbtn" id="signB" style="width:100%;margin-top:10px">Continue with Google</button><p class="sub" style="margin-top:10px;font-size:13px">By continuing you agree to how we handle data in our <a href="privacy.html">privacy policy</a>.</p>${inviteCid?'<p class="sub" style="margin-top:12px">You’ve got an invite. Sign in and you’re one tap from joining.</p>':''}</section>`;
   if(phase==='invite')return `<section class="board"><h1 class="date">You’re invited</h1><p class="sub">Signed in as ${esc(myName)}. Join the crew to share boards, a leaderboard and a Hall of Fame. Your rank and points stay yours, whatever crew you’re in.</p>
     <button class="btn" id="joinB" style="width:100%;margin-top:10px">Join the crew</button>${joinErr?`<p class="sub" style="color:var(--red);margin-top:10px">${esc(joinErr)}</p>`:''}
     <p style="margin-top:10px"><button class="lnk" id="skipInv">Not now</button></p></section>`;
