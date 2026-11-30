@@ -9,6 +9,17 @@ admin.initializeApp({ credential: admin.credential.cert(sa) });
 const db = admin.firestore();
 const APP_URL = 'https://akem-droid.github.io/EXE/';
 
+
+// Send one notification to every device a person registered; drop tokens that are gone.
+async function sendTo(ref, p, notification, extra = {}) {
+  const tokens = [...new Set([...(Array.isArray(p.tokens) ? p.tokens : []), p.token].filter(Boolean))];
+  if (!tokens.length) return 0;
+  const res = await admin.messaging().sendEach(tokens.map(token => ({ token, notification, webpush: { fcmOptions: { link: extra.link || APP_URL }, notification: { icon: APP_URL + 'icon-192.png', ...(extra.tag ? { tag: extra.tag } : {}) } } })));
+  const dead = tokens.filter((t, i) => !res.responses[i].success && ['messaging/registration-token-not-registered', 'messaging/invalid-argument', 'messaging/invalid-registration-token'].includes(res.responses[i].error?.code));
+  if (dead.length) { const keep = tokens.filter(t => !dead.includes(t)); await ref.update({ tokens: keep, token: keep[0] || null }); }
+  return res.successCount;
+}
+
 const localParts = (tz) => {
   const f = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' });
   const p = Object.fromEntries(f.formatToParts(new Date()).map(x => [x.type, x.value]));
@@ -20,9 +31,9 @@ const users = await db.collection('users').get();
 if (TEST) {
   // Test mode: one sample notification to whoever switched reminders on most recently.
   let best = null;
-  for (const u of users.docs) { const s = await db.doc(`users/${u.id}/private/push`).get(); if (s.exists && s.data().on && s.data().token && (!best || (s.data().updated || 0) > (best.updated || 0))) best = s.data(); }
+  for (const u of users.docs) { const s = await db.doc(`users/${u.id}/private/push`).get(); if (s.exists && s.data().on && (s.data().token || (s.data().tokens || []).length) && (!best || (s.data().updated || 0) > (best.updated || 0))) best = { ...s.data(), ref: s.ref }; }
   if (!best) { console.log('no one has reminders on'); process.exit(0); }
-  await admin.messaging().send({ token: best.token, notification: { title: '.eXe', body: 'Test: this is what your evening reminder looks like. ✅' }, webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_URL + 'icon-192.png' } } });
+  await sendTo(best.ref, best, { title: '.eXe', body: 'Test: this is what your evening reminder looks like. ✅' });
   console.log('test sent'); process.exit(0);
 }
 let sent = 0;
@@ -31,7 +42,7 @@ for (const u of users.docs) {
   const snap = await ref.get();
   if (!snap.exists) continue;
   const p = snap.data();
-  if (!p.on || !p.token || typeof p.hour !== 'number') continue;
+  if (!p.on || !(p.token || (p.tokens || []).length) || typeof p.hour !== 'number') continue;
   let now;
   try { now = localParts(p.tz || 'America/Toronto'); } catch { now = localParts('America/Toronto'); }
   if (now.hour < p.hour || p.lastSent === now.date) continue; // any time from the chosen hour until midnight
@@ -39,17 +50,10 @@ for (const u of users.docs) {
   const open = tasks.docs.filter(d => d.data().done !== true).length;
   if (!open) { await ref.update({ lastSent: now.date }); continue; }
   try {
-    await admin.messaging().send({
-      token: p.token,
-      notification: { title: '.eXe', body: `${open} task${open === 1 ? '' : 's'} still on your board. Tomorrow doesn’t exist.` },
-      webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_URL + 'icon-192.png' } },
-    });
+    const n = await sendTo(ref, p, { title: '.eXe', body: `${open} task${open === 1 ? '' : 's'} still on your board. Tomorrow doesn’t exist.` });
     await ref.update({ lastSent: now.date });
-    sent++;
-  } catch (e) {
-    console.warn('push failed', u.id, e.code);
-    if (e.code === 'messaging/registration-token-not-registered' || e.code === 'messaging/invalid-argument') await ref.update({ on: false });
-  }
+    if (n) sent++;
+  } catch (e) { console.warn('push failed', u.id, e.code); }
 }
 // ---- reaction pings: bundled every run, quiet 11 pm – 8 am ----
 const EMO = { fire: '🔥', clap: '🙌', flex: '💪', lol: '😂', gem: '💎', flag: '🚩' };
@@ -59,7 +63,7 @@ for (const u of users.docs) {
   const snap = await ref.get();
   if (!snap.exists) continue;
   const p = snap.data();
-  if (!p.on || !p.token || p.reactPings === false) continue;
+  if (!p.on || !(p.token || (p.tokens || []).length) || p.reactPings === false) continue;
   if (!p.lastReactPing) { await ref.update({ lastReactPing: Date.now() }); continue; }
   let hour; try { hour = localParts(p.tz || 'America/Toronto').hour; } catch { hour = localParts('America/Toronto').hour; }
   if (hour >= 23 || hour < 8) continue;
@@ -88,8 +92,7 @@ for (const u of users.docs) {
     body = `${hits.length} new reactions on your board: ${[...new Set(hits.map(h => h.e))].join(' ')}`;
   }
   try {
-    await admin.messaging().send({ token: p.token, notification: { title: '.eXe', body }, webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_URL + 'icon-192.png', tag: 'exe-reactions' } } });
-    rxSent++;
+    if (await sendTo(ref, p, { title: '.eXe', body }, { tag: 'exe-reactions' })) rxSent++;
   } catch (e) { console.warn('rx push failed', u.id, e.code); }
   await ref.update({ lastReactPing: Math.max(...hits.map(h => h.at)) });
 }
@@ -109,7 +112,7 @@ for (const u of users.docs) {
   const snap = await ref.get();
   if (!snap.exists) continue;
   const p = snap.data();
-  if (!p.on || !p.token || p.dailyWinner === false) continue;
+  if (!p.on || !(p.token || (p.tokens || []).length) || p.dailyWinner === false) continue;
   let now; try { now = localParts(p.tz || 'America/Toronto'); } catch { now = localParts('America/Toronto'); }
   if (now.hour < 8 || now.hour >= 15 || p.lastWinnerPing === now.date) continue; // 8 am – 3 pm
   const y = prevDate(now.date), lines = [];
@@ -132,8 +135,7 @@ for (const u of users.docs) {
   await ref.update({ lastWinnerPing: now.date });
   if (!lines.length) continue;
   try {
-    await admin.messaging().send({ token: p.token, notification: { title: '.eXe', body: lines.slice(0, 2).join(' ') }, webpush: { fcmOptions: { link: APP_URL + '#board' }, notification: { icon: APP_URL + 'icon-192.png', tag: 'exe-winner' } } });
-    winSent++;
+    if (await sendTo(ref, p, { title: '.eXe', body: lines.slice(0, 2).join(' ') }, { tag: 'exe-winner', link: APP_URL + '#board' })) winSent++;
   } catch (e) { console.warn('winner push failed', u.id, e.code); }
 }
 // ---- 9 am nudge: nothing on today's board yet ----
@@ -143,15 +145,14 @@ for (const u of users.docs) {
   const snap = await ref.get();
   if (!snap.exists) continue;
   const p = snap.data();
-  if (!p.token) continue; // no opt-out: an empty board at 9 am always gets nudged
+  if (!(p.token || (p.tokens || []).length)) continue; // no opt-out: an empty board at 9 am always gets nudged
   let now; try { now = localParts(p.tz || 'America/Toronto'); } catch { now = localParts('America/Toronto'); }
   if (now.hour < 9 || now.hour >= 12 || p.lastMorningNudge === now.date) continue;
   const today = await db.collection(`users/${u.id}/tasks`).where('d', '==', now.date).limit(1).get();
   await ref.update({ lastMorningNudge: now.date });
   if (!today.empty) continue;
   try {
-    await admin.messaging().send({ token: p.token, notification: { title: '.eXe', body: 'Plan a list upon waking, before acedia awakes.' }, webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_URL + 'icon-192.png', tag: 'exe-morning' } } });
-    amSent++;
+    if (await sendTo(ref, p, { title: '.eXe', body: 'Plan a list upon waking, before acedia awakes.' }, { tag: 'exe-morning' })) amSent++;
   } catch (e) { console.warn('morning push failed', u.id, e.code); }
 }
 console.log(`checked ${users.size} users, sent ${sent} reminders, ${rxSent} reaction pings, ${winSent} #1 pings, ${amSent} morning nudges`);

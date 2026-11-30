@@ -648,7 +648,9 @@ const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),standalone=matchMedia('(d
 const hourLbl=h=>`${((h+11)%12)+1} ${h<12?'am':'pm'}`;
 function remindRow(){
   if(!VAPID_KEY||VAPID_KEY.startsWith('__'))return '';
-  if(push&&push.on)return `<p class="remind">🔔 Reminder on · ${hourLbl(push.hour)} if your board isn’t done · <button class="lnk" id="remPick">change</button> · <button class="lnk" id="remOff">turn off</button><br>💬 Reaction pings ${push.reactPings===false?'off':'on'} · <button class="lnk" id="rxPing">${push.reactPings===false?'turn on':'turn off'}</button><br>🏆 Morning #1 ping ${push.dailyWinner===false?'off':'on'} · <button class="lnk" id="winPing">${push.dailyWinner===false?'turn on':'turn off'}</button></p>${pushPick?pickRow():''}`;
+  const thisDev=(()=>{try{return localStorage.getItem('exe-push-dev-'+ME)==='1'}catch(e){return true}})();
+  const devLine=push&&push.on&&!thisDev&&!(isIOS&&!standalone)?`<p class="remind" style="color:var(--red)">📱 This device isn’t getting pings yet · <button class="lnk" data-remh="${push.hour}">turn them on here</button></p>`:'';
+  if(push&&push.on)return devLine+`<p class="remind">🔔 Reminder on · ${hourLbl(push.hour)} if your board isn’t done · <button class="lnk" id="remPick">change</button> · <button class="lnk" id="remOff">turn off</button><br>💬 Reaction pings ${push.reactPings===false?'off':'on'} · <button class="lnk" id="rxPing">${push.reactPings===false?'turn on':'turn off'}</button><br>🏆 Morning #1 ping ${push.dailyWinner===false?'off':'on'} · <button class="lnk" id="winPing">${push.dailyWinner===false?'turn on':'turn off'}</button></p>${pushPick?pickRow():''}`;
   if(isIOS&&!standalone)return '<p class="remind">🔔 Want an evening nudge? On iPhone, add .eXe to your Home Screen first (Safari → Share → Add to Home Screen), then open it from there.</p>';
   return `<p class="remind"><button class="lnk" id="remPick">🔔 Remind me in the evening if my board isn’t done</button></p>${pushPick?pickRow():''}`}
 const pickRow=()=>`<div class="again">${[18,19,20,21,22].map(h=>`<button class="ag" data-remh="${h}">${hourLbl(h)}</button>`).join('')}</div>`;
@@ -661,7 +663,8 @@ async function enableReminder(hour){
     const token=await getToken(getMessaging(fbApp),{vapidKey:VAPID_KEY,serviceWorkerRegistration:reg});
     if(!token){toast('Couldn’t switch on reminders');return}
     const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Toronto';
-    push={on:true,hour,tz,token,updated:NOW()};await db.doc(`users/${ME}/private/push`).set(push);
+    const toks=[...new Set([token,...((push&&push.tokens)||[]),...(push&&push.token?[push.token]:[])])].slice(0,6);
+    push=Object.assign({},push||{},{on:true,hour,tz,token,tokens:toks,updated:NOW()});await db.doc(`users/${ME}/private/push`).set(push);try{localStorage.setItem('exe-push-dev-'+ME,'1')}catch(e){}
     pushPick=false;toast(`🔔 Reminder set for ${hourLbl(hour)}`);render()
   }catch(e){console.warn(e);toast('Couldn’t switch on reminders')}finally{pushBusy=false}}
 async function toggleReactPings(){push=Object.assign({},push||{},{reactPings:push&&push.reactPings===false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast(push.reactPings?'Reaction pings on':'Reaction pings off');render()}
