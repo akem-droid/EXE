@@ -159,6 +159,7 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 .quote{margin:8px 0 18px;min-height:190px;transition:opacity .35s}.quote.fade{opacity:0}
 .quote blockquote{margin:0;font:400 clamp(24px,6.4vw,32px)/1.25 Kalam,cursive;color:var(--blue);text-wrap:balance}
 .quote figcaption{margin-top:10px;font-size:14px;color:var(--muted)}
+.coach{position:relative;margin:12px 0 4px;padding:14px 40px 14px 14px;border-radius:12px;background:#fff6dc;color:#5c4400;font-size:15px;line-height:1.45}.coachx{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;color:#5c4400;font-size:15px}
 .remind{margin:16px 0 0;font-size:14px;color:var(--muted)}
 .mic{padding:0 12px;background:var(--chip);color:var(--ink);font-size:18px}
 .vrow{display:flex;gap:8px;align-items:center;margin:6px 0}.vrow input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:0;background:var(--chip);color:var(--ink);min-height:44px}
@@ -428,7 +429,12 @@ function taskPut(tid,obj){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).set(
 function taskDel(tid){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).delete())}
 const myTask=tid=>Object.assign({},raw.mine.get(tid)||{});
 function writeDay(d,mut){const path=`users/${ME}/days/${d}`;return w(path,async()=>{const cur=(raw.days.get(ME)||new Map()).get(d);let ts=(cur&&Array.isArray(cur.ts)?cur.ts:[]).map(x=>Object.assign({},x));ts=mut(ts);await db.doc(path).set({ts})})}
-function addTask(txt,off){const tid=nid(),d=addDays(today(),off);taskPut(tid,{t:txt.slice(0,90),d,c:NOW(),done:false,diff:0})}
+function addTask(txt,off){const tid=nid(),d=addDays(today(),off);
+  const n=norm(txt),stuck=new Set([...raw.mine.values()].filter(x=>okDate(x.d)&&x.d<d&&x.done!==true&&norm(x.t)===n).map(x=>x.d)).size;
+  if(stuck>=2)coachTip={t:txt.slice(0,90),n:stuck};
+  taskPut(tid,{t:txt.slice(0,90),d,c:NOW(),done:false,diff:0})}
+let coachTip=null;
+const coachCard=()=>coachTip?`<div class="coach" role="status"><button class="coachx" id="coachX" aria-label="Close">✕</button><b>“${esc(coachTip.t)}” keeps coming back undone.</b><br>Maybe try breaking it down into smaller sub-tasks? One small piece you can cross off today beats one big one that rolls over again.</div>`:'';
 function remember(t){const h=hashT(t),list=[{t,h},...raw.recent.filter(x=>x.h!==h)].slice(0,60);raw.recent=list;const p=`users/${ME}/private/recent`;w(p,()=>db.doc(p).set({list}))}
 const crewPath=p=>`crews/${CID}/members/${ME}/${p}`;
 function react(k,field){
@@ -660,13 +666,13 @@ function vToday(){
   if(dayTab==='tomorrow'){
     const tm=mine.filter(k=>k.d===tw);
     return `${seg}<section class="board"><h1 class="date">${esc(nice(tw))}</h1>
-    ${open?`<p class="sub">Tomorrow’s board is open until midnight.</p>${form}`:`<p class="sub">Tomorrow doesn’t exist yet. It opens at 6 pm.</p><p class="sub">Until then, write it down and save it somewhere else. Once it’s on the board it locks in an hour, so no regrets.</p>`}
+    ${open?`<p class="sub">Tomorrow’s board is open until midnight.</p>${form}${coachCard()}`:`<p class="sub">Tomorrow doesn’t exist yet. It opens at 6 pm.</p><p class="sub">Until then, write it down and save it somewhere else. Once it’s on the board it locks in an hour, so no regrets.</p>`}
     <ul class="tasks">${tm.length?tm.map(k=>`<li class="task"><span class="x" aria-hidden="true"></span><div class="body"><div class="tt">${esc(k.t)}</div><div class="meta"><span>moves to Today at midnight</span>${delBtn(k)}</div></div></li>`).join(''):open?'<li class="empty">Nothing planned yet.</li>':''}</ul></section>`;
   }
   const td=mine.filter(k=>k.d===t).sort((a,b)=>a.done-b.done);
   const hist=[1,2,3].map(i=>addDays(t,-i)).map(d=>({d,ks:mine.filter(k=>k.d===d)})).filter(x=>x.ks.length);
   return `${seg}<section class="board"><h1 class="date">${esc(nice(t))}</h1>
-    <p class="sub">What are you executing today?</p>${form}
+    <p class="sub">What are you executing today?</p>${form}${coachCard()}
     <ul class="tasks">${td.length?td.map(k=>myRow(k,false)).join(''):'<li class="empty">Board is clean. Put the phone down after one thing: write it here.</li>'}</ul>${remindRow()}</section>
   ${hist.length?`<h2>Last 3 days</h2>${hist.map(h=>`<h3>${esc(nice(h.d))} · ${h.ks.filter(k=>k.done).reduce((a,k)=>a+k.diff,0)} pts</h3><section class="board"><ul class="tasks">${h.ks.map(k=>myRow(k,true)).join('')}</ul></section>`).join('')}`:''}`}
 
@@ -794,6 +800,7 @@ document.addEventListener('click',e=>{
   if(t.id==='helpX'){hsheet.classList.remove('open');refresh();return}
   if(t.dataset.v)return go(t.dataset.v);
   if(t.id==='signB')return signIn();
+  if(t.id==='coachX'){coachTip=null;render();return}
   if(t.id==='remPick'){pushPick=!pushPick;render();return}
   if(t.id==='remOff')return disableReminder();
   if(t.id==='rxPing')return toggleReactPings();
