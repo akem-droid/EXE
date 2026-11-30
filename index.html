@@ -434,7 +434,18 @@ function addTask(txt,off){const tid=nid(),d=addDays(today(),off);
   if(stuck>=2)coachTip={t:txt.slice(0,90),n:stuck};
   taskPut(tid,{t:txt.slice(0,90),d,c:NOW(),done:false,diff:0})}
 let coachTip=null;
-const coachCard=()=>coachTip?`<div class="coach" role="status"><button class="coachx" id="coachX" aria-label="Close">✕</button><b>“${esc(coachTip.t)}” keeps coming back undone.</b><br>Maybe try breaking it down into smaller sub-tasks? One small piece you can cross off today beats one big one that rolls over again.</div>`:'';
+const tipSeen=id=>{try{return localStorage.getItem(`exe-tip-${id}-${today()}`)==='1'}catch(e){return false}};
+const tipHide=id=>{try{localStorage.setItem(`exe-tip-${id}-${today()}`,'1')}catch(e){}};
+function autoTip(){
+  const t=today(),td=S.tasks.filter(k=>k.u===ME&&k.d===t),hr=new Date().getHours();
+  if(td.length>=10&&hr<12&&!tipSeen('big'))return {id:'big',h:'Big list.',p:`${td.length} tasks on the board. Which 3 actually matter? Do those first; the rest is a bonus.`};
+  if(td.length>=3&&td.every(k=>k.done)&&hr<12&&!tipSeen('early'))return {id:'early',h:'Board cleared before noon. 🔥',p:'Add one more, or rest. Both count.'};
+  const wk=S.log.filter(e=>e.u===ME&&e.d>addDays(t,-7)),ones=wk.filter(e=>e.p===1).length;
+  if(wk.length>=8&&!wk.some(e=>e.p===3)&&ones/wk.length>=.75&&!tipSeen('easy'))return {id:'easy',h:'Easy wins only lately.',p:`${ones} of your last ${wk.length} tasks were 1s. Try one Heavy task today.`};
+  return null}
+const coachCard=()=>{
+  if(coachTip)return `<div class="coach" role="status"><button class="coachx" id="coachX" aria-label="Close">✕</button><b>“${esc(coachTip.t)}” keeps coming back undone.</b><br>Maybe try breaking it down into smaller sub-tasks? One small piece you can cross off today beats one big one that rolls over again.</div>`;
+  const a=autoTip();return a?`<div class="coach" role="status"><button class="coachx" data-tipx="${a.id}" aria-label="Close">✕</button><b>${esc(a.h)}</b><br>${esc(a.p)}</div>`:''};
 function remember(t){const h=hashT(t),list=[{t,h},...raw.recent.filter(x=>x.h!==h)].slice(0,60);raw.recent=list;const p=`users/${ME}/private/recent`;w(p,()=>db.doc(p).set({list}))}
 const crewPath=p=>`crews/${CID}/members/${ME}/${p}`;
 function react(k,field){
@@ -801,6 +812,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.v)return go(t.dataset.v);
   if(t.id==='signB')return signIn();
   if(t.id==='coachX'){coachTip=null;render();return}
+  if(t.dataset.tipx){tipHide(t.dataset.tipx);render();return}
   if(t.id==='remPick'){pushPick=!pushPick;render();return}
   if(t.id==='remOff')return disableReminder();
   if(t.id==='rxPing')return toggleReactPings();
