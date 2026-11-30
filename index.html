@@ -187,7 +187,7 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 .ptray i{display:block;margin-top:2px;border-radius:6px}
 :root[data-board=white] .pboard{padding:9px;background:linear-gradient(145deg,#e9ecef,#b9bfc6 40%,#eef1f3 60%,#a9b0b8);box-shadow:0 12px 28px -14px #0007}
 :root[data-board=white] .psurf{background:linear-gradient(160deg,#ffffff 0%,#f7f8f9 45%,#eef0f2 100%);box-shadow:inset 0 0 0 1px #d5d9dd,inset 0 2px 10px #0000000d}
-:root[data-board=white] .psurf::after{content:"";position:absolute;inset:0;border-radius:6px;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.7) 45%,transparent 60%);pointer-events:none}
+:root[data-board=white] .psurf::after{content:"";position:absolute;inset:0;border-radius:6px;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.28) 45%,transparent 55%);pointer-events:none}
 :root[data-board=white] .ptray{background:linear-gradient(#c9ced3,#9aa1a8)}
 :root[data-board=white] .ptray i{width:46px;height:9px;background:#1f1f1f}
 :root[data-board=white] .ptray i:nth-child(2){background:#1f6fd1}:root[data-board=white] .ptray i:nth-child(3){background:#2b8a4b}
@@ -490,7 +490,7 @@ function taskPut(tid,obj){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).set(
 function taskDel(tid){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).delete())}
 const myTask=tid=>Object.assign({},raw.mine.get(tid)||{});
 function writeDay(d,mut){const path=`users/${ME}/days/${d}`;return w(path,async()=>{const cur=(raw.days.get(ME)||new Map()).get(d);let ts=(cur&&Array.isArray(cur.ts)?cur.ts:[]).map(x=>Object.assign({},x));ts=mut(ts);await db.doc(path).set({ts})})}
-function addTask(txt,off){const tid=nid();lastAdded=tid;const d=addDays(today(),off);
+function addTask(txt,off){const tid=nid();lastAdded=tid;clearTimeout(addTask.f);addTask.f=setTimeout(()=>{lastAdded=null},1500);const d=addDays(today(),off);
   const n=norm(txt),stuck=new Set([...raw.mine.values()].filter(x=>okDate(x.d)&&x.d<d&&x.done!==true&&norm(x.t)===n).map(x=>x.d)).size;
   if(stuck>=2)coachTip={t:txt.slice(0,90),n:stuck};
   taskPut(tid,{t:txt.slice(0,90),d,c:NOW(),done:false,diff:0})}
