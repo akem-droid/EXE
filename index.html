@@ -437,6 +437,7 @@ function react(k,field){
   const id=`${k.u}~${k.id}`,path=crewPath('reacts/'+id);
   w(path,async()=>{const cur=Object.assign({fire:false,clap:false,flex:false,lol:false,gem:false,flag:false},(raw.reacts.get(ME)||new Map()).get(id)||{});
     const was=cur[field]===true;cur[field]=!was;if(field==='gem')cur.gemAt=cur.gem?NOW():0;
+    if(!was&&['fire','clap','flex','lol'].includes(field))for(const o of ['fire','clap','flex','lol'])if(o!==field)cur[o]=false;
     const at=was?num(cur.at):NOW(),lastOn=was?str(cur.lastOn,8):field;
     await db.doc(path).set({o:k.u,tid:k.id,d:k.d,fire:!!cur.fire,clap:!!cur.clap,flex:!!cur.flex,lol:!!cur.lol,gem:!!cur.gem,gemAt:num(cur.gemAt),flag:!!cur.flag,at,lastOn});
     if(field==='flag'&&!was)toast('Flagged: everyone can see it')})}
