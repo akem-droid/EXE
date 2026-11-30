@@ -178,6 +178,10 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 .quote{margin:8px 0 18px;min-height:190px;transition:opacity .35s}.quote.fade{opacity:0}
 .quote blockquote{margin:0;font:400 clamp(24px,6.4vw,32px)/1.25 Kalam,cursive;color:var(--blue);text-wrap:balance}
 .quote figcaption{margin-top:10px;font-size:14px;color:var(--muted)}
+.nrow{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px dashed var(--line)}.nrow span{font-size:14px;color:var(--muted)}
+.tog{flex:none;width:50px;height:30px;border-radius:999px;background:var(--line);position:relative;display:inline-block}.tog i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:left .2s}
+.tog.on{background:var(--green)}.tog.on i{left:23px}.tog.fixed{opacity:.55}.nnote{font-size:14px;color:var(--muted);margin:6px 0}
+#bellB{font-size:15px}
 .coach{position:relative;margin:12px 0 4px;padding:14px 40px 14px 14px;border-radius:12px;background:#fff6dc;color:#5c4400;font-size:15px;line-height:1.45}.coachx{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;color:#5c4400;font-size:15px}
 /* ---- physical board on Today ---- */
 .pboard{margin:14px -2px 0;border-radius:10px;position:relative}
@@ -242,6 +246,7 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
   <div class="logo">.e<b>X</b>e</div><div class="sp"></div>
   <div class="score"><strong id="hdPts">0</strong><small>today</small></div>
   <span id="hdTitle"></span><button class="badge" id="hdBadge" data-prof="me" aria-label="My profile"><i></i>Intern</button>
+  <button class="help" id="bellB" aria-label="Notifications">🔔</button>
   <button class="help" id="skinB" aria-label="Background design">🎨</button>
   <button class="help" id="helpB" aria-label="Help">?</button>
 </div></header>
@@ -302,6 +307,7 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
   <button class="btn" id="vAdd" style="width:100%;margin-top:10px" hidden>Add to board</button>
   <p style="margin-top:8px"><button class="lnk" id="vAgain" hidden>Try again</button> · <button class="lnk" id="vX">Cancel</button></p>
 </div></div>
+<div class="sheet" id="nsheet" role="dialog" aria-modal="true" aria-labelledby="nT"><div class="pn hp" id="nBody"></div></div>
 <div class="toast" id="toast"></div>
 
 <script type="module">
@@ -394,7 +400,7 @@ const life=u=>sum(u);
 const badgeOf=p=>{let b=BADGES[0],i=0;BADGES.forEach((x,j)=>{if(p>=x[1]){b=x;i=j}});return {name:b[0],i}};
 const winF=w=>{const t=today();return w==='day'?d=>d===t:w==='month'?d=>d.slice(0,7)===t.slice(0,7):d=>d>=addDays(t,-364)};
 const canDel=k=>NOW()-(k.c||0)<LOCK;
-const delBtn=k=>canDel(k)?`<button class="lnk" data-del="${esc(k.id)}">remove</button><span>locks in ${Math.max(1,Math.ceil((LOCK-(NOW()-k.c))/60e3))} min</span>`:'<span>🔒 locked in</span>';
+const delBtn=k=>canDel(k)?`<button class="lnk" data-del="${esc(k.id)}">remove</button><span>locks in ${Math.max(1,Math.ceil((LOCK-(NOW()-k.c))/60e3))} min</span>`:'';
 const norm=x=>String(x).trim().toLowerCase().replace(/\s+/g,' ');
 /* Banners: surprise flairs from to-do patterns. Specialist sticks while kept up; the rest last about a day. */
 const hourOf=ms=>new Date(ms).getHours()+new Date(ms).getMinutes()/60;
@@ -707,6 +713,25 @@ function vGate(){
 let push=null,pushBusy=false,pushPick=false;
 const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent),standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const hourLbl=h=>`${((h+11)%12)+1} ${h<12?'am':'pm'}`;
+function drawNotif(){
+  const el=document.getElementById('nBody');if(!el)return;
+  const thisDev=(()=>{try{return localStorage.getItem('exe-push-dev-'+ME)==='1'}catch(e){return false}})();
+  const granted=typeof Notification!=='undefined'&&Notification.permission==='granted'&&thisDev;
+  const p=push||{};const on=k=>p[k]!==false;
+  const row=(id,lbl,desc,val)=>`<div class="nrow"><div><b>${lbl}</b><br><span>${desc}</span></div><button class="tog ${val?'on':''}" data-ntog="${id}" role="switch" aria-checked="${val}" aria-label="${lbl}"><i></i></button></div>`;
+  let dev='';
+  if(isIOS&&!standalone)dev='<p class="nnote">On iPhone, notifications only work from the Home Screen app: Safari → Share → Add to Home Screen, then open .eXe from there.</p>';
+  else if(!granted)dev='<button class="btn" id="nAllow" style="width:100%;margin:6px 0 4px">Allow notifications on this device</button>';
+  el.innerHTML=`<h4 id="nT">🔔 Notifications</h4>${dev}
+   ${row('on','Evening reminder',`At ${hourLbl(p.hour||20)}, if your board isn’t done. <button class="lnk" id="nHour">Change time</button>`,!!p.on)}
+   ${nPick?`<div class="again">${[18,19,20,21,22].map(h=>`<button class="ag" data-remh="${h}">${hourLbl(h)}</button>`).join('')}</div>`:''}
+   ${row('reactPings','Reaction pings','When your crew reacts to your tasks. Bundled, never between 11 pm and 8 am.',on('reactPings'))}
+   ${row('dailyWinner','Morning #1','Who closed yesterday at the top of your crew.',on('dailyWinner'))}
+   <div class="nrow"><div><b>9 am nudge</b><br><span>If your board is empty at 9 am. Always on.</span></div><span class="tog on fixed" aria-hidden="true"><i></i></span></div>
+   <button class="btn" id="nX" style="width:100%;margin-top:12px">Done</button>`}
+let nPick=false;
+async function setNotif(k,v){push=Object.assign({hour:20,tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Toronto'},push||{},{[k]:v});
+  try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}drawNotif()}
 function remindRow(){
   if(!VAPID_KEY||VAPID_KEY.startsWith('__'))return '';
   const thisDev=(()=>{try{return localStorage.getItem('exe-push-dev-'+ME)==='1'}catch(e){return true}})();
@@ -725,8 +750,8 @@ async function enableReminder(hour){
     if(!token){toast('Couldn’t switch on reminders');return}
     const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||'America/Toronto';
     const toks=[...new Set([token,...((push&&push.tokens)||[]),...(push&&push.token?[push.token]:[])])].slice(0,6);
-    push=Object.assign({},push||{},{on:true,hour,tz,token,tokens:toks,updated:NOW()});await db.doc(`users/${ME}/private/push`).set(push);try{localStorage.setItem('exe-push-dev-'+ME,'1')}catch(e){}
-    pushPick=false;toast(`🔔 Reminder set for ${hourLbl(hour)}`);render()
+    push=Object.assign({reactPings:true,dailyWinner:true},push||{},{on:true,hour,tz,token,tokens:toks,updated:NOW()});await db.doc(`users/${ME}/private/push`).set(push);try{localStorage.setItem('exe-push-dev-'+ME,'1')}catch(e){}
+    pushPick=false;nPick=false;toast('🔔 Notifications on');drawNotif();render()
   }catch(e){console.warn(e);toast('Couldn’t switch on reminders')}finally{pushBusy=false}}
 async function toggleReactPings(){push=Object.assign({},push||{},{reactPings:push&&push.reactPings===false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast(push.reactPings?'Reaction pings on':'Reaction pings off');render()}
 async function toggleWinPings(){push=Object.assign({},push||{},{dailyWinner:push&&push.dailyWinner===false});try{await db.doc(`users/${ME}/private/push`).set(push)}catch(e){}toast(push.dailyWinner?'Morning #1 ping on':'Morning #1 ping off');render()}
@@ -749,10 +774,10 @@ function vToday(){
   const list=`<ul class="tasks">${td.length?td.map(k=>myRow(k,false)).join(''):'<li class="empty">Board is clean. Put the phone down after one thing: write it here.</li>'}</ul>`;
   return boardStyle!=='none'
    ?`${seg}<section class="board"><p class="sub" style="margin-top:0">What are you executing today?</p>${form}${coachCard()}
-     <div class="pboard"><div class="psurf"><h1 class="date">${esc(nice(t))}</h1>${list}</div><div class="ptray" aria-hidden="true"><i></i><i></i><i></i></div></div>${remindRow()}</section>`
+     <div class="pboard"><div class="psurf"><h1 class="date">${esc(nice(t))}</h1>${list}</div><div class="ptray" aria-hidden="true"><i></i><i></i><i></i></div></div></section>`
    :`${seg}<section class="board"><h1 class="date">${esc(nice(t))}</h1>
     <p class="sub">What are you executing today?</p>${form}${coachCard()}
-    ${list}${remindRow()}</section>
+    ${list}</section>
   ${hist.length?`<h2>Last 3 days</h2>${hist.map(h=>`<h3>${esc(nice(h.d))} · ${h.ks.filter(k=>k.done).reduce((a,k)=>a+k.diff,0)} pts</h3><section class="board"><ul class="tasks">${h.ks.map(k=>myRow(k,true)).join('')}</ul></section>`).join('')}`:''}`}
 
 function crewBar(){
@@ -850,7 +875,7 @@ function addVoice(){
   const items=[...document.querySelectorAll('#vList input')].map(i=>i.value.trim()).filter(Boolean);
   items.forEach(x=>addTask(x,off));vsheet.classList.remove('open');toast(`${items.length} task${items.length===1?'':'s'} on the board`);refresh()}
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.vi!==undefined)vItems[+e.target.dataset.vi]=e.target.value});
-const sheet=document.getElementById('sheet'),rsheet=document.getElementById('rsheet'),hsheet=document.getElementById('hsheet'),ksheet=document.getElementById('ksheet'),vsheet=document.getElementById('vsheet');
+const sheet=document.getElementById('sheet'),rsheet=document.getElementById('rsheet'),hsheet=document.getElementById('hsheet'),ksheet=document.getElementById('ksheet'),vsheet=document.getElementById('vsheet'),nsheet=document.getElementById('nsheet');
 const SKINS=[['clean','Clean (as it is)'],['marker','Whiteboard'],['chalk','Chalkboard'],['board','Grid'],['notebook','Notebook'],['mint','Mint'],['sunrise','Sunrise'],['sky','Sky'],['gold','Gold rush'],['confetti','Confetti'],['matrix','Matrix']];
 let skin='clean',boardStyle='none';
 const BOARDS=[['none','As it is'],['white','Whiteboard'],['chalk','Blackboard']];
@@ -884,13 +909,20 @@ document.addEventListener('click',e=>{
   if(t.id==='helpX'){hsheet.classList.remove('open');refresh();return}
   if(t.dataset.v)return go(t.dataset.v);
   if(t.id==='signB')return signIn();
+  if(t.id==='bellB'){drawNotif();nsheet.classList.add('open');return}
+  if(t.id==='nX'){nsheet.classList.remove('open');refresh();return}
+  if(t.id==='nAllow')return enableReminder((push&&push.hour)||20);
+  if(t.id==='nHour'){nPick=!nPick;drawNotif();return}
+  if(t.dataset.ntog){const k=t.dataset.ntog,cur=k==='on'?!!(push&&push.on):!(push&&push[k]===false);
+    if(k==='on'&&!cur){if(push&&(push.token||(push.tokens||[]).length))setNotif('on',true);else enableReminder((push&&push.hour)||20);return}
+    setNotif(k,!cur);return}
   if(t.id==='coachX'){coachTip=null;render();return}
   if(t.dataset.tipx){tipHide(t.dataset.tipx);render();return}
   if(t.id==='remPick'){pushPick=!pushPick;render();return}
   if(t.id==='remOff')return disableReminder();
   if(t.id==='rxPing')return toggleReactPings();
   if(t.id==='winPing')return toggleWinPings();
-  if(t.dataset.remh)return enableReminder(+t.dataset.remh);
+  if(t.dataset.remh){const h=+t.dataset.remh;nPick=false;let reg=false;try{reg=localStorage.getItem('exe-push-dev-'+ME)==='1'}catch(e){}if(reg&&push&&(push.token||(push.tokens||[]).length)){push.on=true;setNotif('hour',h);toast(`Reminder at ${hourLbl(h)}`)}else enableReminder(h);return}
   if(t.id==='joinB')return joinCrew();
   if(t.id==='skipInv'){inviteCid=inviteCode='';phase='ready';render();return}
   if(t.id==='newCrewB'||t.id==='newCrewB2'){newCrewOpen=!newCrewOpen;render();const i=document.getElementById('crewName');if(i)i.focus();return}
@@ -926,8 +958,8 @@ document.addEventListener('click',e=>{
   if(t.dataset.unhof){if(armed!==t.dataset.unhof){armed=t.dataset.unhof;render();return}const id=armed;armed=null;const hp=`users/${ME}/hof/${id}`;w(hp,()=>db.doc(hp).delete());if(CID&&(raw.noms.get(ME)||new Map()).has(id)){const p=crewPath('noms/'+id);w(p,()=>db.doc(p).update({status:'down'}))}toast('Taken down');return}
   if(t.dataset.kick&&OWNER){const id=t.dataset.kick;if(armed!=='kick'+id){armed='kick'+id;render();return}armed=null;db.doc(`crews/${CID}/members/${id}`).delete().then(()=>{toast('Removed from the crew');go('crew')}).catch(()=>toast('Couldn’t remove them'));return}
 });
-for(const s of [sheet,rsheet,hsheet,ksheet,vsheet])s.addEventListener('click',e=>{if(e.target===s){s.classList.remove('open');pending=null;rcFor=null;refresh()}});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&anySheetOpen()){stopVoice();for(const s of [sheet,rsheet,hsheet,ksheet,vsheet])s.classList.remove('open');pending=null;rcFor=null;refresh()}
+for(const s of [sheet,rsheet,hsheet,ksheet,vsheet,nsheet])s.addEventListener('click',e=>{if(e.target===s){s.classList.remove('open');pending=null;rcFor=null;refresh()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&anySheetOpen()){stopVoice();for(const s of [sheet,rsheet,hsheet,ksheet,vsheet,nsheet])s.classList.remove('open');pending=null;rcFor=null;refresh()}
   if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.why){e.preventDefault();toast(e.target.dataset.why)}});
 document.addEventListener('submit',e=>{
   if(e.target.id==='newCrewF'){e.preventDefault();createCrew(document.getElementById('crewName').value);return}
