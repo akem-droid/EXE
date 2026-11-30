@@ -38,4 +38,11 @@
 <h2>Changes and contact</h2>
 <p>If this policy changes, we’ll update the date above. Questions or requests: contact the developer through the App Store or Google Play listing for .eXe.</p>
 <p style="margin-top:32px"><a href="./" style="font-weight:600;text-decoration:none">← Back to .eXe</a></p>
-</main></body></html>
+<p class="muted" style="text-align:center;margin-top:28px">↑ Swipe up to go back to .eXe</p>
+</main>
+<script>
+{let y0=null,atEnd=false;
+const bottom=()=>window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-4;
+addEventListener('touchstart',e=>{y0=e.touches[0].clientY;atEnd=bottom()},{passive:true});
+addEventListener('touchend',e=>{if(y0===null)return;const dy=y0-e.changedTouches[0].clientY;if(atEnd&&bottom()&&dy>70)location.href='./';y0=null},{passive:true});}
+</script></body></html>
