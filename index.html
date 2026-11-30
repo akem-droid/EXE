@@ -179,6 +179,40 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 .quote blockquote{margin:0;font:400 clamp(24px,6.4vw,32px)/1.25 Kalam,cursive;color:var(--blue);text-wrap:balance}
 .quote figcaption{margin-top:10px;font-size:14px;color:var(--muted)}
 .coach{position:relative;margin:12px 0 4px;padding:14px 40px 14px 14px;border-radius:12px;background:#fff6dc;color:#5c4400;font-size:15px;line-height:1.45}.coachx{position:absolute;top:6px;right:6px;width:32px;height:32px;border-radius:50%;color:#5c4400;font-size:15px}
+/* ---- physical board on Today ---- */
+.pboard{margin:14px -2px 0;border-radius:10px;position:relative}
+.psurf{border-radius:6px;padding:18px 18px 14px;min-height:260px;position:relative}
+.psurf .date{font-size:clamp(24px,6.5vw,32px)}
+.ptray{height:16px;margin:0 6px;border-radius:0 0 8px 8px;position:relative;display:flex;gap:10px;align-items:flex-start;padding-left:18px}
+.ptray i{display:block;margin-top:2px;border-radius:6px}
+:root[data-board=white] .pboard{padding:9px;background:linear-gradient(145deg,#e9ecef,#b9bfc6 40%,#eef1f3 60%,#a9b0b8);box-shadow:0 12px 28px -14px #0007}
+:root[data-board=white] .psurf{background:linear-gradient(160deg,#ffffff 0%,#f7f8f9 45%,#eef0f2 100%);box-shadow:inset 0 0 0 1px #d5d9dd,inset 0 2px 10px #0000000d}
+:root[data-board=white] .psurf::after{content:"";position:absolute;inset:0;border-radius:6px;background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.7) 45%,transparent 60%);pointer-events:none}
+:root[data-board=white] .ptray{background:linear-gradient(#c9ced3,#9aa1a8)}
+:root[data-board=white] .ptray i{width:46px;height:9px;background:#1f1f1f}
+:root[data-board=white] .ptray i:nth-child(2){background:#1f6fd1}:root[data-board=white] .ptray i:nth-child(3){background:#2b8a4b}
+:root[data-board=white] .psurf .tt,:root[data-board=white] .psurf .date{font-family:Kalam,cursive;font-weight:700;color:#202020}
+:root[data-board=white] .psurf .done .tt{color:#2b8a4b;text-decoration-color:#2b8a4b}
+:root[data-board=white] .psurf .meta,:root[data-board=white] .psurf .empty{color:#6b6e72}
+:root[data-board=white] .psurf .task{border-bottom-color:#e3e6e9}
+:root[data-board=white] .psurf .x{border-color:#202020}
+:root[data-board=chalk] .pboard{padding:12px;background:linear-gradient(135deg,#8a5a34,#6b4226 35%,#94633b 60%,#5e3a20);box-shadow:0 12px 28px -12px #000a}
+:root[data-board=chalk] .psurf{background-color:#22332a;background-image:radial-gradient(ellipse at 25% 15%,rgba(255,255,255,.07),transparent 60%),radial-gradient(ellipse at 80% 85%,rgba(255,255,255,.05),transparent 55%);box-shadow:inset 0 0 30px #0007}
+:root[data-board=chalk] .ptray{background:linear-gradient(#7a4c2b,#5a361d)}
+:root[data-board=chalk] .ptray i{width:30px;height:7px;background:#f2efe6}
+:root[data-board=chalk] .ptray i:nth-child(2){width:20px;background:#f6d6d0}:root[data-board=chalk] .ptray i:nth-child(3){width:54px;height:10px;margin-top:0;background:linear-gradient(#3a3a3a 60%,#c9b38a 60%)}
+:root[data-board=chalk] .psurf .tt,:root[data-board=chalk] .psurf .date{font-family:Kalam,cursive;color:#f4f1e4;text-shadow:0 0 1px rgba(255,255,255,.6),0 0 6px rgba(255,255,255,.08)}
+:root[data-board=chalk] .psurf .done .tt{color:#a6e6bb;text-decoration-color:#a6e6bb}
+:root[data-board=chalk] .psurf .meta,:root[data-board=chalk] .psurf .empty,:root[data-board=chalk] .psurf .meta .lnk{color:#b4c2b9}
+:root[data-board=chalk] .psurf .task{border-bottom-color:#3c5146}
+:root[data-board=chalk] .psurf .x{border-color:#ece9dd;color:#22332a}
+:root[data-board=chalk] .psurf .task.done .x{background:#a6e6bb;border-color:#a6e6bb}
+:root[data-board=chalk] .psurf .rc,:root[data-board=chalk] .psurf .hofl{color:#c9d6ce}
+.bw-none{background:#fff;box-shadow:inset 0 0 0 1px #0001}
+.bw-white{background:linear-gradient(160deg,#fff,#eef0f2);box-shadow:inset 0 0 0 6px #b9bfc6!important}
+.bw-chalk{background:#22332a;box-shadow:inset 0 0 0 6px #6b4226!important}
+.fresh .tt{animation:writeIn .7s steps(14,end) both}
+@keyframes writeIn{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .remind{margin:16px 0 0;font-size:14px;color:var(--muted)}
 .mic{padding:0 12px;background:var(--chip);color:var(--ink);font-size:18px}
 .vrow{display:flex;gap:8px;align-items:center;margin:6px 0}.vrow input{flex:1;font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:0;background:var(--chip);color:var(--ink);min-height:44px}
@@ -255,7 +289,10 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
   <button class="btn" id="helpX" style="width:100%;margin-top:8px">Got it</button>
 </div></div>
 <div class="sheet" id="ksheet" role="dialog" aria-modal="true" aria-labelledby="kT"><div class="pn hp">
-  <h4 id="kT">Background</h4><p class="sub" style="margin:0">Only you see your pick. Your crew picks their own.</p>
+  <h4 id="kT">Your look</h4><p class="sub" style="margin:0">Only you see your picks. Your crew picks their own.</p>
+  <h5 style="margin:14px 0 0">Today’s board</h5>
+  <div class="skins" id="boardGrid"></div>
+  <h5 style="margin:14px 0 0">Background</h5>
   <div class="skins" id="skinGrid"></div>
   <button class="btn" id="skinX" style="width:100%;margin-top:10px">Done</button>
 </div></div>
@@ -282,7 +319,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202611300056';
+const APP_VERSION='202611300129';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)){const k='exe-reloaded-'+v;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload()}}}catch(e){}}
@@ -453,11 +490,11 @@ function taskPut(tid,obj){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).set(
 function taskDel(tid){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).delete())}
 const myTask=tid=>Object.assign({},raw.mine.get(tid)||{});
 function writeDay(d,mut){const path=`users/${ME}/days/${d}`;return w(path,async()=>{const cur=(raw.days.get(ME)||new Map()).get(d);let ts=(cur&&Array.isArray(cur.ts)?cur.ts:[]).map(x=>Object.assign({},x));ts=mut(ts);await db.doc(path).set({ts})})}
-function addTask(txt,off){const tid=nid(),d=addDays(today(),off);
+function addTask(txt,off){const tid=nid();lastAdded=tid;const d=addDays(today(),off);
   const n=norm(txt),stuck=new Set([...raw.mine.values()].filter(x=>okDate(x.d)&&x.d<d&&x.done!==true&&norm(x.t)===n).map(x=>x.d)).size;
   if(stuck>=2)coachTip={t:txt.slice(0,90),n:stuck};
   taskPut(tid,{t:txt.slice(0,90),d,c:NOW(),done:false,diff:0})}
-let coachTip=null;
+let coachTip=null,lastAdded=null;
 const tipSeen=id=>{try{return localStorage.getItem(`exe-tip-${id}-${today()}`)==='1'}catch(e){return false}};
 const tipHide=id=>{try{localStorage.setItem(`exe-tip-${id}-${today()}`,'1')}catch(e){}};
 function autoTip(){
@@ -561,7 +598,7 @@ async function start(){
     else if(me0.data().name!==myName)db.doc(`users/${ME}`).update({name:myName}).catch(()=>{});
     myCrews=me0.exists&&Array.isArray(me0.data().crews)?me0.data().crews.map(String):[];
     db.doc(`users/${ME}/private/push`).get().then(d=>{push=d.exists?d.data():null;render()}).catch(()=>{});
-    db.doc(`users/${ME}/private/prefs`).get().then(d=>{const k=d.exists&&d.data().skin;if(typeof k==='string'&&k!==skin)applySkin(k)}).catch(()=>{});
+    db.doc(`users/${ME}/private/prefs`).get().then(d=>{const k=d.exists&&d.data().skin;if(typeof k==='string'&&k!==skin)applySkin(k);const b=d.exists&&d.data().board;if(typeof b==='string'&&b!==boardStyle){applyBoard(b);render()}}).catch(()=>{});
     meSubs.push(db.collection(`users/${ME}/tasks`).onSnapshot(s=>{const m=new Map();for(const d of s.docs){const x=d.data();if(x)m.set(d.id,x)}raw.mine=m;refresh()},quiet));
     meSubs.push(db.doc(`users/${ME}/private/recent`).onSnapshot(s=>{const l=s.exists&&s.data().list;raw.recent=Array.isArray(l)?l.filter(x=>x&&typeof x.t==='string').map(x=>({t:str(x.t,90),h:str(x.h,16)})):[];},quiet));
     phase='ready';
@@ -613,7 +650,7 @@ function myRow(k,past){
   const st=k.done?'done':past?'missed':'';
   const meta=k.done?`${pips(k.diff)}<span class="pts">+${k.diff}</span>${reactSummary(k)?`<span>${reactSummary(k)}</span>`:''}${!k.rc&&NOW()-(k.dt||k.c||0)<DAY?`<button class="lnk" data-rc="${esc(k.id)}">add receipt</button>`:''}${past||k.nom?'':`<button class="lnk" data-undo="${esc(k.id)}">undo</button>`}`
     :past?`<span>missed</span>`:delBtn(k);
-  return `<li class="task ${st}"><button class="x" ${k.done||past?'disabled':''} data-x="${esc(k.id)}" aria-label="${k.done?'done':'cross off'}">${k.done?'✕':past?'–':''}</button>
+  return `<li class="task ${st} ${k.id===lastAdded&&!k.done?'fresh':''}"><button class="x" ${k.done||past?'disabled':''} data-x="${esc(k.id)}" aria-label="${k.done?'done':'cross off'}">${k.done?'✕':past?'–':''}</button>
     <div class="body"><div class="tt">${esc(k.t)}</div><div class="meta">${meta}</div>${k.done?rcHtml(k)+hofLine(k):''}</div></li>`}
 function friendRow(k,past){
   const st=k.done?'done':past?'missed':'';
@@ -709,9 +746,13 @@ function vToday(){
   }
   const td=mine.filter(k=>k.d===t).sort((a,b)=>a.done-b.done);
   const hist=[1,2,3].map(i=>addDays(t,-i)).map(d=>({d,ks:mine.filter(k=>k.d===d)})).filter(x=>x.ks.length);
-  return `${seg}<section class="board"><h1 class="date">${esc(nice(t))}</h1>
+  const list=`<ul class="tasks">${td.length?td.map(k=>myRow(k,false)).join(''):'<li class="empty">Board is clean. Put the phone down after one thing: write it here.</li>'}</ul>`;
+  return boardStyle!=='none'
+   ?`${seg}<section class="board"><p class="sub" style="margin-top:0">What are you executing today?</p>${form}${coachCard()}
+     <div class="pboard"><div class="psurf"><h1 class="date">${esc(nice(t))}</h1>${list}</div><div class="ptray" aria-hidden="true"><i></i><i></i><i></i></div></div>${remindRow()}</section>`
+   :`${seg}<section class="board"><h1 class="date">${esc(nice(t))}</h1>
     <p class="sub">What are you executing today?</p>${form}${coachCard()}
-    <ul class="tasks">${td.length?td.map(k=>myRow(k,false)).join(''):'<li class="empty">Board is clean. Put the phone down after one thing: write it here.</li>'}</ul>${remindRow()}</section>
+    ${list}${remindRow()}</section>
   ${hist.length?`<h2>Last 3 days</h2>${hist.map(h=>`<h3>${esc(nice(h.d))} · ${h.ks.filter(k=>k.done).reduce((a,k)=>a+k.diff,0)} pts</h3><section class="board"><ul class="tasks">${h.ks.map(k=>myRow(k,true)).join('')}</ul></section>`).join('')}`:''}`}
 
 function crewBar(){
@@ -811,10 +852,12 @@ function addVoice(){
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.vi!==undefined)vItems[+e.target.dataset.vi]=e.target.value});
 const sheet=document.getElementById('sheet'),rsheet=document.getElementById('rsheet'),hsheet=document.getElementById('hsheet'),ksheet=document.getElementById('ksheet'),vsheet=document.getElementById('vsheet');
 const SKINS=[['clean','Clean (as it is)'],['marker','Whiteboard'],['chalk','Chalkboard'],['board','Grid'],['notebook','Notebook'],['mint','Mint'],['sunrise','Sunrise'],['sky','Sky'],['gold','Gold rush'],['confetti','Confetti'],['matrix','Matrix']];
-let skin='clean';
+let skin='clean',boardStyle='none';
+const BOARDS=[['none','As it is'],['white','Whiteboard'],['chalk','Blackboard']];
+function applyBoard(k){if(!BOARDS.some(x=>x[0]===k))k='none';boardStyle=k;document.documentElement.dataset.board=k;try{localStorage.setItem('exe-board',k)}catch(e){}}
 function applySkin(k){if(!SKINS.some(x=>x[0]===k))k='clean';skin=k;document.documentElement.dataset.skin=k;try{localStorage.setItem('exe-skin',k)}catch(e){}}
-function drawSkins(){document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
-try{applySkin(localStorage.getItem('exe-skin')||'clean')}catch(e){applySkin('clean')}
+function drawSkins(){document.getElementById('boardGrid').innerHTML=BOARDS.map(([k,l])=>`<button class="skin ${k===boardStyle?'on':''}" data-bstyle="${k}" aria-pressed="${k===boardStyle}"><span class="sw bw-${k}"></span>${l}</button>`).join('');document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
+try{applySkin(localStorage.getItem('exe-skin')||'clean');applyBoard(localStorage.getItem('exe-board')||'none')}catch(e){applySkin('clean')}
 const findT=id=>S.tasks.find(x=>x.id===id);
 function openSheet(id){pending=id;const k=findT(id);document.getElementById('shQ').textContent=k?k.t:'';sheet.classList.add('open');sheet.querySelector('.opt').focus()}
 function closeSheet(){sheet.classList.remove('open');pending=null;refresh()}
@@ -835,7 +878,8 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='skinB'){drawSkins();ksheet.classList.add('open');return}
   if(t.id==='skinX'){ksheet.classList.remove('open');refresh();return}
-  if(t.dataset.skin){applySkin(t.dataset.skin);drawSkins();if(db&&ME)db.doc(`users/${ME}/private/prefs`).set({skin}).catch(()=>{});return}
+  if(t.dataset.skin){applySkin(t.dataset.skin);drawSkins();if(db&&ME)db.doc(`users/${ME}/private/prefs`).set({skin,board:boardStyle}).catch(()=>{});return}
+  if(t.dataset.bstyle){applyBoard(t.dataset.bstyle);drawSkins();render();if(db&&ME)db.doc(`users/${ME}/private/prefs`).set({skin,board:boardStyle}).catch(()=>{});return}
   if(t.id==='helpB'){hsheet.classList.add('open');return}
   if(t.id==='helpX'){hsheet.classList.remove('open');refresh();return}
   if(t.dataset.v)return go(t.dataset.v);
