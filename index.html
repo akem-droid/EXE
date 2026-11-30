@@ -676,7 +676,7 @@ function vToday(){
   const t=today(), tw=addDays(t,1), mine=S.tasks.filter(k=>k.u===ME), open=new Date().getHours()>=18;
   const seg=`<div class="seg" role="tablist"><button role="tab" data-day="today" class="${dayTab==='today'?'on':''}" aria-selected="${dayTab==='today'}">Today</button><button role="tab" data-day="tomorrow" class="${dayTab==='tomorrow'?'on':''}" aria-selected="${dayTab==='tomorrow'}">Tomorrow${open?'':' 🔒'}</button></div>`;
   const sg=suggestions(dayTab==='tomorrow'?tw:t);
-  const form=`<form class="add" id="addF"><input id="addT" maxlength="90" placeholder="Write a task on the board…" aria-label="New task" autocomplete="off">${SR?'<button class="btn mic" type="button" id="micB" aria-label="Say your day">🎙️</button>':''}<button class="btn" type="submit">Add</button></form>${sg.length?`<div class="again"><span>⟳ again</span>${sg.map(x=>`<button class="ag" data-again="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}`;
+  const form=`<form class="add" id="addF"><input id="addT" maxlength="90" placeholder="Write a task on the board…" aria-label="New task" autocomplete="off">${SR&&!(isIOS&&standalone)?'<button class="btn mic" type="button" id="micB" aria-label="Say your day">🎙️</button>':''}<button class="btn" type="submit">Add</button></form>${sg.length?`<div class="again"><span>⟳ again</span>${sg.map(x=>`<button class="ag" data-again="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}`;
   if(dayTab==='tomorrow'){
     const tm=mine.filter(k=>k.d===tw);
     return `${seg}<section class="board"><h1 class="date">${esc(nice(tw))}</h1>
@@ -769,7 +769,7 @@ function drawVoice(){
   document.getElementById('vLive').textContent=vText||'';
   document.getElementById('vList').innerHTML=vItems.map((x,i)=>`<div class="vrow"><input data-vi="${i}" value="${esc(x)}" maxlength="90" aria-label="Task ${i+1}"><button class="lnk" data-vdel="${i}" aria-label="Remove">✕</button></div>`).join('');
   document.getElementById('vAdd').hidden=!vItems.length;document.getElementById('vAgain').hidden=!!rec}
-function stopVoice(){if(rec){try{rec.abort()}catch(e){}rec=null}}
+function stopVoice(){clearTimeout(startVoice.w);if(rec){const r=rec;rec=null;try{r.onend=null;r.abort()}catch(e){}}}
 function startVoice(){
   if(!SR){toast('Voice isn’t supported in this browser');return}
   stopVoice();vItems=[];vText='';vsheet.classList.add('open');document.getElementById('vStat').textContent='Listening… say your whole day.';
@@ -777,7 +777,9 @@ function startVoice(){
   rec.onresult=e=>{vText=[...e.results].map(r=>r[0].transcript).join(' ');drawVoice()};
   rec.onerror=e=>{document.getElementById('vStat').textContent=e.error==='not-allowed'?'Microphone blocked. Allow it in your browser settings.':'Didn’t catch that. Try again.'};
   rec.onend=()=>{rec=null;vItems=splitDay(vText);document.getElementById('vStat').textContent=vItems.length?'Check it, fix anything, then add.':'Didn’t catch that. Try again.';drawVoice()};
-  drawVoice();rec.start()}
+  drawVoice();
+  clearTimeout(startVoice.w);startVoice.w=setTimeout(()=>{if(rec&&!vText){stopVoice();document.getElementById('vStat').textContent='The mic didn’t start. Try again, or use your keyboard’s 🎤 instead.';drawVoice()}},7000);
+  try{rec.start()}catch(e){stopVoice();document.getElementById('vStat').textContent='The mic couldn’t start here. Use your keyboard’s 🎤 instead.';drawVoice()}}
 function addVoice(){
   const off=dayTab==='tomorrow'?1:0;if(off&&new Date().getHours()<18){toast('Tomorrow opens at 6 pm');return}
   const items=[...document.querySelectorAll('#vList input')].map(i=>i.value.trim()).filter(Boolean);
