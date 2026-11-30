@@ -136,6 +136,25 @@ button.badge{border:0;cursor:pointer}
 /* ---- background designs ---- */
 html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-attachment:fixed}
 .sw-clean{background:#fff}
+/* whiteboard: white melamine, black dry-erase marker */
+.sw-marker,:root[data-skin=marker] body{background:radial-gradient(ellipse at 20% 10%,#ffffff 0%,#f6f7f6 55%,#eceeed 100%) fixed}
+:root[data-skin=marker]{--bg:#f7f8f7;--board:#ffffff;--ink:#1d1d1d;--blue:#1d1d1d;--muted:#6f726f;--line:#d9dcd9;--chip:#eceeec;--bar:rgba(250,251,250,.9)}
+:root[data-skin=marker] .tt,:root[data-skin=marker] .date,:root[data-skin=marker] .quote blockquote{font-family:Kalam,cursive;font-weight:700;letter-spacing:.2px}
+:root[data-skin=marker] .tt{color:#262626;text-shadow:0 0 .6px rgba(0,0,0,.35)}
+:root[data-skin=marker] .done .tt{color:#2b8a4b;text-decoration-color:#2b8a4b}
+:root[data-skin=marker] .x{border-color:#262626;border-width:2.5px}
+/* chalkboard: dark slate, chalk */
+.sw-chalk,:root[data-skin=chalk] body{background-color:#1f2c25;background-image:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.06),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(255,255,255,.04),transparent 55%),repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.012) 0 1px,transparent 1px 3px)}
+:root[data-skin=chalk]{--bg:#1f2c25;--board:#26352d;--ink:#f1efe6;--blue:#f4f1e4;--muted:#a8b6ad;--line:#3d5146;--chip:#2e4136;--gold:#f2cf6b;--green:#9fe3b4;--red:#ff9a8a;--bar:rgba(31,44,37,.92)}
+:root[data-skin=chalk],:root[data-skin=chalk][data-theme]{color-scheme:dark}
+:root[data-skin=chalk] .tt,:root[data-skin=chalk] .date,:root[data-skin=chalk] .quote blockquote,:root[data-skin=chalk] .logo{font-family:Kalam,cursive}
+:root[data-skin=chalk] .tt{color:#f4f1e4;text-shadow:0 0 1px rgba(255,255,255,.55),0 0 6px rgba(255,255,255,.08);opacity:.95}
+:root[data-skin=chalk] .done .tt{color:#9fe3b4;text-decoration-color:#9fe3b4}
+:root[data-skin=chalk] .x{border-color:#e9e6da}
+:root[data-skin=chalk] .btn{background:#f1efe6;color:#1f2c25}
+:root[data-skin=chalk] .ttl,:root[data-skin=chalk] .badge{background:#2e4136;color:#f1efe6}
+:root[data-skin=chalk] .coach{background:#2e4136;color:#f1efe6}:root[data-skin=chalk] .coachx{color:#f1efe6}
+:root[data-skin=chalk] .seg button.on{background:#3a5044;box-shadow:none}
 .sw-board,:root[data-skin=board] body{background-color:#fbfbf8;background-image:linear-gradient(#e6ebf2 1px,transparent 1px),linear-gradient(90deg,#e6ebf2 1px,transparent 1px);background-size:26px 26px}
 .sw-notebook,:root[data-skin=notebook] body{background-color:#fffefa;background-image:linear-gradient(90deg,transparent 6px,#f3b6b0 6px,#f3b6b0 8px,transparent 8px),repeating-linear-gradient(transparent 0 31px,#d6e4f5 31px 32px)}
 .sw-mint,:root[data-skin=mint] body{background:linear-gradient(170deg,#dff7ea 0%,#f4fcf7 45%,#ffffff 100%) fixed}
@@ -263,7 +282,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202611300050';
+const APP_VERSION='202611300056';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)){const k='exe-reloaded-'+v;if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');location.reload()}}}catch(e){}}
@@ -791,7 +810,7 @@ function addVoice(){
   items.forEach(x=>addTask(x,off));vsheet.classList.remove('open');toast(`${items.length} task${items.length===1?'':'s'} on the board`);refresh()}
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.vi!==undefined)vItems[+e.target.dataset.vi]=e.target.value});
 const sheet=document.getElementById('sheet'),rsheet=document.getElementById('rsheet'),hsheet=document.getElementById('hsheet'),ksheet=document.getElementById('ksheet'),vsheet=document.getElementById('vsheet');
-const SKINS=[['clean','Clean'],['board','Whiteboard'],['notebook','Notebook'],['mint','Mint'],['sunrise','Sunrise'],['sky','Sky'],['gold','Gold rush'],['confetti','Confetti'],['matrix','Matrix']];
+const SKINS=[['clean','Clean (as it is)'],['marker','Whiteboard'],['chalk','Chalkboard'],['board','Grid'],['notebook','Notebook'],['mint','Mint'],['sunrise','Sunrise'],['sky','Sky'],['gold','Gold rush'],['confetti','Confetti'],['matrix','Matrix']];
 let skin='clean';
 function applySkin(k){if(!SKINS.some(x=>x[0]===k))k='clean';skin=k;document.documentElement.dataset.skin=k;try{localStorage.setItem('exe-skin',k)}catch(e){}}
 function drawSkins(){document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
