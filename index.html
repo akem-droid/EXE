@@ -707,11 +707,11 @@ function vCrew(){
     ${newCrewOpen?'':'<button class="btn" id="newCrewB2" style="width:100%;margin-top:8px">Start a crew</button>'}</section>`;
   const t=today(),others=S.users.filter(u=>u.id!==ME);
   return crewBar()+(others.length?others.map(u=>{
-    const ks=S.tasks.filter(k=>k.u===u.id&&k.d===t).sort((a,b)=>b.done-a.done), y=S.tasks.filter(k=>k.u===u.id&&k.d===addDays(t,-1));
+    const ks=S.tasks.filter(k=>k.u===u.id&&k.d===t).sort((a,b)=>b.done-a.done), past=[1,2,3].map(i=>addDays(t,-i)).map(d=>({d,ks:S.tasks.filter(k=>k.u===u.id&&k.d===d)})).filter(x=>x.ks.length);
     const done=ks.filter(k=>k.done).length, b=badgeOf(life(u.id)), op=openCrew.has(u.id);
     return `<h2><button class="crewhd" data-crew="${esc(u.id)}" aria-expanded="${op}"><span class="car">${op?'▾':'▸'}</span><span class="nm">${esc(u.name)}</span><span class="badge"><i></i>${esc(b.name)}</span>${titleChip(u.id)}<span class="sp"></span><span class="crewstat">${sum(u.id,winF('day'))} pts · ${done}/${ks.length}</span></button></h2>
     ${op?`<section class="board"><button class="lnk" data-prof="${esc(u.id)}">View profile & Hall of Fame →</button><ul class="tasks">${ks.length?ks.map(k=>friendRow(k,false)).join(''):'<li class="empty">Nothing on the board yet.</li>'}</ul>
-    ${y.length?`<h3>Yesterday</h3><ul class="tasks">${y.map(k=>friendRow(k,true)).join('')}</ul>`:''}</section>`:''}`}).join(''):'<p class="empty" style="margin-top:14px">Just you so far. Invite people below.</p>')+addPeople()}
+    ${past.map((h,i)=>`<h3>${i===0&&h.d===addDays(t,-1)?'Yesterday':esc(nice(h.d))} · ${h.ks.filter(k=>k.done).reduce((a,k)=>a+k.diff,0)} pts</h3><ul class="tasks">${h.ks.map(k=>friendRow(k,true)).join('')}</ul>`).join('')}</section>`:''}`}).join(''):'<p class="empty" style="margin-top:14px">Just you so far. Invite people below.</p>')+addPeople()}
 
 const TC=[['#f2bf2e','#b8860b'],['#d4d7dc','#8a9099'],['#d9925a','#8c5427']];
 const trophy=i=>`<svg class="tro" viewBox="0 0 24 24" role="img" aria-label="${['1st','2nd','3rd'][i]} place trophy"><path d="M7 3h10v2h3v3a4 4 0 0 1-4 4h-.3A5 5 0 0 1 13 14.9V18h3v3H8v-3h3v-3.1A5 5 0 0 1 8.3 12H8a4 4 0 0 1-4-4V5h3V3zm-1 4v1a2 2 0 0 0 2 2V7H6zm12 0h-2v3a2 2 0 0 0 2-2V7z" fill="${TC[i][0]}" stroke="${TC[i][1]}" stroke-width=".8"/></svg>`;
