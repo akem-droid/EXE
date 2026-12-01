@@ -78,6 +78,7 @@ h2:has(.crewhd){margin:12px 0 6px}
 .crewhd .sp{flex:1}
 .crewstat{font-size:14px;color:var(--muted)}
 .seg{display:flex;background:var(--chip);border-radius:12px;padding:4px;gap:4px;margin:10px 0 14px}
+.seg{position:sticky;top:var(--hh,64px);z-index:4;box-shadow:0 0 0 6px var(--bar,var(--bg))}
 .seg button{flex:1;min-height:40px;border-radius:9px;font-weight:600;font-size:15px}
 .seg button.on{background:var(--board);box-shadow:0 1px 3px #0002}
 .rank{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line)}
@@ -325,12 +326,13 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202611301914';
+const APP_VERSION='202611301922';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)&&v>APP_VERSION){const k='exe-upd-'+v,last=+(sessionStorage.getItem(k)||0);
     if(Date.now()-last>90e3){sessionStorage.setItem(k,String(Date.now()));location.replace(location.pathname+'?v='+v+location.hash)}}}catch(e){}}
 try{if(/[?&]v=\d{12}/.test(location.search))history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
+try{const hd=()=>{const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')};addEventListener('load',hd);addEventListener('resize',hd);if(window.ResizeObserver)addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('header');if(h)new ResizeObserver(hd).observe(h);hd()});hd()}catch(e){}
 checkUpdate();setInterval(checkUpdate,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 const VAPID_KEY='BJkiPBNe7P3As2DcCLBw6oNLB-1fWgoJ1Ak2hoEQ8LXVmsmKi422A9bY4kFZWQ9G8vV5tWoyNoC4tjj4LUURPTE';
 const FB_READY=!!(firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith('PASTE'));
