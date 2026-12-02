@@ -56,7 +56,7 @@ ul.tasks{list-style:none;margin:6px 0 0;padding:0}
 .task.done .x{background:var(--green);border-color:var(--green);color:#fff}
 .task.missed .x{border-style:dashed;color:var(--muted);border-color:var(--muted)}
 .body{flex:1}
-.tt{font:400 20px/1.3 Kalam,cursive;color:var(--blue);overflow-wrap:anywhere}
+.tt{font:400 calc(20px*var(--hs,1))/1.3 var(--hand);color:var(--blue);overflow-wrap:anywhere}
 .done .tt{color:var(--green);text-decoration:line-through;text-decoration-color:var(--green);text-decoration-thickness:3px}
 .missed .tt{color:var(--muted)}
 .meta{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px;font-size:13px;color:var(--muted)}
@@ -70,7 +70,7 @@ ul.tasks{list-style:none;margin:6px 0 0;padding:0}
 .rx.fl.on{outline-color:var(--red)}
 h2{font:900 22px/1.1 Archivo,sans-serif;margin:26px 0 8px}
 h3{font:700 16px Archivo,sans-serif;margin:16px 0 4px;color:var(--muted)}
-.empty{font:400 19px Kalam,cursive;color:var(--muted);padding:14px 0}
+.empty{font:400 19px var(--hand);color:var(--muted);padding:14px 0}
 .crewhd{display:flex;align-items:center;gap:10px;flex-wrap:wrap;width:100%;text-align:left;min-height:56px;padding:8px 2px;background:none;border:0;border-bottom:1px dashed var(--line);border-radius:0}
 .crewhd .car{font:900 18px Archivo;color:var(--red);width:14px}
 h2:has(.crewhd){margin:12px 0 6px}
@@ -104,7 +104,7 @@ nav.tabs button.on{color:var(--ink)}nav.tabs button.on b{color:var(--green)}
 .sheet.open{display:flex}
 .sheet .pn{background:var(--board);width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom))}
 .sheet h4{font:900 24px/1.1 Archivo;margin:0 0 4px}
-.sheet .q{font:400 19px Kalam;color:var(--blue);margin:0 0 14px;overflow-wrap:anywhere}
+.sheet .q{font:400 19px var(--hand);color:var(--blue);margin:0 0 14px;overflow-wrap:anywhere}
 .opts{display:grid;gap:10px}
 .opt{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:12px;background:var(--chip);min-height:64px}
 .opt:hover{filter:brightness(.96)}
@@ -131,6 +131,12 @@ button.badge{border:0;cursor:pointer}
 .ag{min-height:36px;padding:0 12px;border-radius:999px;background:var(--chip);font-size:14px;color:var(--ink);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .help{width:36px;height:36px;border-radius:50%;background:var(--chip);color:var(--ink);font:900 17px Archivo;flex:none}
 #skinB{font-size:16px}
+:root{--hand:Kalam,cursive}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0 4px}
+.fnt{border:1.5px solid var(--line);border-radius:12px;padding:10px 8px;font-size:21px;line-height:1.2;color:var(--blue);background:var(--board,#fff);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hw{white-space:nowrap}.hw>span{position:relative}
+.fnt small{display:block;font:600 11px Inter,system-ui;color:var(--muted);margin-top:4px}
+.fnt.on{border-color:var(--ink);box-shadow:0 0 0 1.5px var(--ink)}
 .skins{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:12px 0 4px}
 .skin{display:flex;flex-direction:column;gap:6px;align-items:stretch;font-size:13px;font-weight:600;color:var(--ink);padding:0}
 .skin .sw{height:84px;border-radius:12px;box-shadow:inset 0 0 0 1px #0001}
@@ -141,7 +147,7 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 /* whiteboard: white melamine, black dry-erase marker */
 .sw-marker,:root[data-skin=marker] body{background:radial-gradient(ellipse at 20% 10%,#ffffff 0%,#f6f7f6 55%,#eceeed 100%) fixed}
 :root[data-skin=marker]{--bg:#f7f8f7;--board:#ffffff;--ink:#1d1d1d;--blue:#1d1d1d;--muted:#6f726f;--line:#d9dcd9;--chip:#eceeec;--bar:rgba(250,251,250,.9)}
-:root[data-skin=marker] .tt,:root[data-skin=marker] .date,:root[data-skin=marker] .quote blockquote{font-family:Kalam,cursive;font-weight:700;letter-spacing:.2px}
+:root[data-skin=marker] .tt,:root[data-skin=marker] .date,:root[data-skin=marker] .quote blockquote{font-family:var(--hand);font-weight:700;letter-spacing:.2px}
 :root[data-skin=marker] .tt{color:#262626;text-shadow:0 0 .6px rgba(0,0,0,.35)}
 :root[data-skin=marker] .done .tt{color:#2b8a4b;text-decoration-color:#2b8a4b}
 :root[data-skin=marker] .x{border-color:#262626;border-width:2.5px}
@@ -149,7 +155,7 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 .sw-chalk,:root[data-skin=chalk] body{background-color:#1f2c25;background-image:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.06),transparent 60%),radial-gradient(ellipse at 80% 90%,rgba(255,255,255,.04),transparent 55%),repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.012) 0 1px,transparent 1px 3px)}
 :root[data-skin=chalk]{--bg:#1f2c25;--board:#26352d;--ink:#f1efe6;--blue:#f4f1e4;--muted:#a8b6ad;--line:#3d5146;--chip:#2e4136;--gold:#f2cf6b;--green:#9fe3b4;--red:#ff9a8a;--bar:rgba(31,44,37,.92)}
 :root[data-skin=chalk],:root[data-skin=chalk][data-theme]{color-scheme:dark}
-:root[data-skin=chalk] .tt,:root[data-skin=chalk] .date,:root[data-skin=chalk] .quote blockquote,:root[data-skin=chalk] .logo{font-family:Kalam,cursive}
+:root[data-skin=chalk] .tt,:root[data-skin=chalk] .date,:root[data-skin=chalk] .quote blockquote,:root[data-skin=chalk] .logo{font-family:var(--hand)}
 :root[data-skin=chalk] .tt{color:#f4f1e4;text-shadow:0 0 1px rgba(255,255,255,.55),0 0 6px rgba(255,255,255,.08);opacity:.95}
 :root[data-skin=chalk] .done .tt{color:#9fe3b4;text-decoration-color:#9fe3b4}
 :root[data-skin=chalk] .x{border-color:#e9e6da}
@@ -197,7 +203,7 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 :root[data-board=white] .ptray{background:linear-gradient(#c9ced3,#9aa1a8)}
 :root[data-board=white] .ptray i{width:46px;height:9px;background:#1f1f1f}
 :root[data-board=white] .ptray i:nth-child(2){background:#1f6fd1}:root[data-board=white] .ptray i:nth-child(3){background:#2b8a4b}
-:root[data-board=white] .psurf .tt,:root[data-board=white] .psurf .date{font-family:Kalam,cursive;font-weight:700;color:#202020}
+:root[data-board=white] .psurf .tt,:root[data-board=white] .psurf .date{font-family:var(--hand);font-weight:700;color:#202020}
 :root[data-board=white] .psurf .done .tt{color:#2b8a4b;text-decoration-color:#2b8a4b}
 :root[data-board=white] .psurf .meta,:root[data-board=white] .psurf .empty{color:#6b6e72}
 :root[data-board=white] .psurf .task{border-bottom-color:#e3e6e9}
@@ -207,7 +213,7 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 :root[data-board=chalk] .ptray{background:linear-gradient(#7a4c2b,#5a361d)}
 :root[data-board=chalk] .ptray i{width:30px;height:7px;background:#f2efe6}
 :root[data-board=chalk] .ptray i:nth-child(2){width:20px;background:#f6d6d0}:root[data-board=chalk] .ptray i:nth-child(3){width:54px;height:10px;margin-top:0;background:linear-gradient(#3a3a3a 60%,#c9b38a 60%)}
-:root[data-board=chalk] .psurf .tt,:root[data-board=chalk] .psurf .date{font-family:Kalam,cursive;color:#f4f1e4;text-shadow:0 0 1px rgba(255,255,255,.6),0 0 6px rgba(255,255,255,.08)}
+:root[data-board=chalk] .psurf .tt,:root[data-board=chalk] .psurf .date{font-family:var(--hand);color:#f4f1e4;text-shadow:0 0 1px rgba(255,255,255,.6),0 0 6px rgba(255,255,255,.08)}
 :root[data-board=chalk] .psurf .done .tt{color:#a6e6bb;text-decoration-color:#a6e6bb}
 :root[data-board=chalk] .psurf .meta,:root[data-board=chalk] .psurf .empty,:root[data-board=chalk] .psurf .meta .lnk{color:#b4c2b9}
 :root[data-board=chalk] .psurf .task{border-bottom-color:#3c5146}
@@ -299,6 +305,8 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
   <h4 id="kT">Your look</h4><p class="sub" style="margin:0">Only you see your picks. Your crew picks their own.</p>
   <h5 style="margin:14px 0 0">Today’s board</h5>
   <div class="skins" id="boardGrid"></div>
+  <h5 style="margin:14px 0 0">Handwriting</h5>
+  <div class="fonts" id="fontGrid"></div>
   <h5 style="margin:14px 0 0">Background</h5>
   <div class="skins" id="skinGrid"></div>
   <button class="btn" id="skinX" style="width:100%;margin-top:10px">Done</button>
@@ -328,7 +336,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202612020241';
+const APP_VERSION='202612020245';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)&&v>APP_VERSION){const k='exe-upd-'+v,last=+(sessionStorage.getItem(k)||0);
@@ -610,7 +618,7 @@ async function start(){
     else if(me0.data().name!==myName)db.doc(`users/${ME}`).update({name:myName}).catch(()=>{});
     myCrews=me0.exists&&Array.isArray(me0.data().crews)?me0.data().crews.map(String):[];
     db.doc(`users/${ME}/private/push`).get().then(d=>{push=d.exists?d.data():null;render()}).catch(()=>{});
-    db.doc(`users/${ME}/private/prefs`).get().then(d=>{const k=d.exists&&d.data().skin;if(typeof k==='string'&&k!==skin)applySkin(k);const b=d.exists&&d.data().board;if(typeof b==='string'&&b!==boardStyle){applyBoard(b);render()}}).catch(()=>{});
+    db.doc(`users/${ME}/private/prefs`).get().then(d=>{const k=d.exists&&d.data().skin;if(typeof k==='string'&&k!==skin)applySkin(k);const fo=d.exists&&d.data().font;if(typeof fo==='string'&&fo!==handFont){applyFont(fo);render()}const b=d.exists&&d.data().board;if(typeof b==='string'&&b!==boardStyle){applyBoard(b);render()}}).catch(()=>{});
     meSubs.push(db.collection(`users/${ME}/tasks`).onSnapshot(s=>{const m=new Map();for(const d of s.docs){const x=d.data();if(x)m.set(d.id,x)}raw.mine=m;refresh()},quiet));
     meSubs.push(db.doc(`users/${ME}/private/recent`).onSnapshot(s=>{const l=s.exists&&s.data().list;raw.recent=Array.isArray(l)?l.filter(x=>x&&typeof x.t==='string').map(x=>({t:str(x.t,90),h:str(x.h,16)})):[];},quiet));
     phase='ready';
@@ -663,7 +671,7 @@ function myRow(k,past){
   const meta=k.done?`${pips(k.diff)}<span class="pts">+${k.diff}</span>${reactSummary(k)?`<span>${reactSummary(k)}</span>`:''}${!k.rc&&NOW()-(k.dt||k.c||0)<DAY?`<button class="lnk" data-rc="${esc(k.id)}">add receipt</button>`:''}${past||k.nom?'':`<button class="lnk" data-undo="${esc(k.id)}">undo</button>`}`
     :past?`<span>missed</span>`:delBtn(k);
   return `<li class="task ${st} ${k.id===lastAdded&&!k.done?'fresh':''}"><button class="x" ${k.done||past?'disabled':''} data-x="${esc(k.id)}" aria-label="${k.done?'done':'cross off'}">${k.done?'✕':past?'–':''}</button>
-    <div class="body"><div class="tt">${esc(k.t)}</div><div class="meta">${meta}</div>${k.done?rcHtml(k)+hofLine(k):''}</div></li>`}
+    <div class="body"><div class="tt">${hand(k.t)}</div><div class="meta">${meta}</div>${k.done?rcHtml(k)+hofLine(k):''}</div></li>`}
 function friendRow(k,past){
   const st=k.done?'done':past?'missed':'';
   const meta=k.done?`${pips(k.diff)}<span class="pts">+${k.diff}</span>`:past?'<span>missed</span>':'<span>in progress</span>';
@@ -671,7 +679,7 @@ function friendRow(k,past){
   const rx=k.done&&raw.members.has(ME)?`<div class="reacts">${RX.map(([key,e])=>`<button class="rx ${k.re[key].includes(ME)?'on':''} ${key==='gem'&&lockG?'lock':''}" data-rx="${key}" data-id="${esc(k.id)}" aria-label="react ${key}">${e} ${k.re[key].length||''}${key==='gem'&&lockG?' 🔒':''}</button>`).join('')}
     <button class="rx fl ${k.fl.includes(ME)?'on':''}" data-fl="${esc(k.id)}" aria-label="flag rating">🚩 ${k.fl.length||''}</button></div>`:'';
   return `<li class="task ${st}"><span class="x" aria-hidden="true">${k.done?'✕':past?'–':''}</span>
-    <div class="body"><div class="tt">${esc(k.t)}</div><div class="meta">${meta}${k.fl.length?`<span class="flag">flagged by ${k.fl.map(name).map(esc).join(', ')}</span>`:''}</div>${k.done?rcHtml(k)+hofLine(k):''}${rx}</div></li>`}
+    <div class="body"><div class="tt">${hand(k.t)}</div><div class="meta">${meta}${k.fl.length?`<span class="flag">flagged by ${k.fl.map(name).map(esc).join(', ')}</span>`:''}</div>${k.done?rcHtml(k)+hofLine(k):''}${rx}</div></li>`}
 
 const QUOTES=[
  ['The greatest obstacle to living is expectation, which hangs on tomorrow and loses today.','Seneca','On the Shortness of Life'],
@@ -773,7 +781,7 @@ function vToday(){
     const tm=mine.filter(k=>k.d===tw);
     return `${seg}<section class="board"><h1 class="date">${esc(nice(tw))}</h1>
     ${open?`<p class="sub">Tomorrow’s board is open until midnight.</p>${form}${coachCard()}`:`<p class="sub">Tomorrow doesn’t exist yet. It opens at 6 pm.</p><p class="sub">Until then, write it down and save it somewhere else. Once it’s on the board it locks in an hour, so no regrets.</p>`}
-    <ul class="tasks">${tm.length?tm.map(k=>`<li class="task"><span class="x" aria-hidden="true"></span><div class="body"><div class="tt">${esc(k.t)}</div><div class="meta"><span>moves to Today at midnight</span>${delBtn(k)}</div></div></li>`).join(''):open?'<li class="empty">Nothing planned yet.</li>':''}</ul></section>`;
+    <ul class="tasks">${tm.length?tm.map(k=>`<li class="task"><span class="x" aria-hidden="true"></span><div class="body"><div class="tt">${hand(k.t)}</div><div class="meta"><span>moves to Today at midnight</span>${delBtn(k)}</div></div></li>`).join(''):open?'<li class="empty">Nothing planned yet.</li>':''}</ul></section>`;
   }
   const td=mine.filter(k=>k.d===t).sort((a,b)=>a.done-b.done);
   const hist=[1,2,3].map(i=>addDays(t,-i)).map(d=>({d,ks:mine.filter(k=>k.d===d)})).filter(x=>x.ks.length);
@@ -823,7 +831,7 @@ function vBoard(){
       <span><button class="who" data-prof="${esc(r.u.id)}">${esc(r.u.name)}</button>${i<3&&r.p?trophy(i):''} <span class="badge"><i></i>${esc(r.b.name)}</span> ${titleChip(r.u.id)}</span><span class="p">${r.p.toLocaleString()}</span>
       <span class="bar"><span style="width:${Math.round(r.p/top*100)}%"></span></span></div>`).join('')}</section>`}
 
-const hofCard=(h,own)=>`<article class="hof"><div class="tt">${esc(h.t)}</div><p>🧾 ${esc(h.note)}</p><small>${own?'':`<button class="who" data-prof="${esc(h.u)}">${esc(name(h.u))}</button> · `}${esc(nice(h.d,{month:'long',day:'numeric',year:'numeric'}))}</small>
+const hofCard=(h,own)=>`<article class="hof"><div class="tt">${hand(h.t)}</div><p>🧾 ${esc(h.note)}</p><small>${own?'':`<button class="who" data-prof="${esc(h.u)}">${esc(name(h.u))}</button> · `}${esc(nice(h.d,{month:'long',day:'numeric',year:'numeric'}))}</small>
     ${own&&h.u===ME?`<button class="lnk" data-unhof="${esc(h.id)}">${armed===h.id?'Tap again to take it down':'Take down'}</button>`:''}</article>`;
 function vHof(){
   if(phase!=='ready')return vGate();
@@ -831,7 +839,7 @@ function vHof(){
   const hs=S.hof.slice().sort((a,c)=>c.at-a.at), ns=S.noms.slice().sort((a,c)=>a.at-c.at), mem=raw.members.has(ME);
   return `<section class="board"><h1 class="date">✦ Hall of Fame</h1>
   <h2 style="margin-top:12px">In the race</h2>
-  ${ns.length?ns.map(n=>`<article class="hof race"><div class="tt">${esc(n.t)}</div><p>🧾 ${esc(n.note)}</p>
+  ${ns.length?ns.map(n=>`<article class="hof race"><div class="tt">${hand(n.t)}</div><p>🧾 ${esc(n.note)}</p>
     <div class="meta"><span>💎 ${n.gems.length}</span><span class="pts">🗳 ${votesOf(n)} vote${votesOf(n)===1?'':'s'}</span><span>${standing(n)}</span><span>· ${daysLeft(n)} days to go</span></div>
     ${!mem?'':n.u===ME?'<div class="hofl">Your nominee: you can’t vote for yourself</div>':n.votes.includes(ME)?`<div class="hofl got">✓ Your vote <button class="lnk" data-unvote="1">take it back</button></div>`:`<button class="hofb" data-vote="${esc(n.u+'~'+n.id)}">${myVote()?'🗳 Move my vote here':'🗳 Give my vote'}</button>`}
     <small><button class="who" data-prof="${esc(n.u)}">${esc(name(n.u))}</button> · nominated ${esc(nice(dstr(new Date(n.at)),{month:'short',day:'numeric'}))}</small></article>`).join(''):'<p class="empty">No nominees right now.</p>'}
@@ -885,11 +893,20 @@ document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.vi!=
 const sheet=document.getElementById('sheet'),rsheet=document.getElementById('rsheet'),hsheet=document.getElementById('hsheet'),ksheet=document.getElementById('ksheet'),vsheet=document.getElementById('vsheet'),nsheet=document.getElementById('nsheet');
 const SKINS=[['clean','Clean (as it is)'],['marker','Whiteboard'],['chalk','Chalkboard'],['board','Grid'],['notebook','Notebook'],['mint','Mint'],['sunrise','Sunrise'],['sky','Sky'],['gold','Gold rush'],['confetti','Confetti'],['matrix','Matrix']];
 let skin='clean',boardStyle='none';
+const FONTS=[['Kalam','As it is',1,0],['Caveat','Quick notes',1.15,1],['Nanum Pen Script','Pen',1.3,1],['Reenie Beanie','Ballpoint',1.3,1],['Covered By Your Grace','Marker',1.12,1],['Shadows Into Light','Pencil',1.08,1],['Gloria Hallelujah','Loopy',.9,1],['Nothing You Could Do','Scribble',.88,1],['Homemade Apple','Cursive',.8,1],['Permanent Marker','Sharpie',.92,1],['Special Elite','Typewriter',.95,0],['Inter','Typed',.92,0]];
+let handJit=0;
+function hand(t){t=String(t??'');if(!handJit)return esc(t);let h=2166136261;for(const c of t)h=Math.imul(h^c.codePointAt(0),16777619)>>>0;
+  const r=()=>(h=Math.imul(h^(h>>>15),2246822507)>>>0,h/4294967296);
+  return t.split(/(\s+)/).map(w=>/^\s+$/.test(w)||!w?esc(w):`<span class="hw">${Array.from(w).map(c=>`<span style="top:${((r()-.5)*2.6).toFixed(1)}px;font-size:${(0.93+r()*.13).toFixed(2)}em;margin-left:${((r()-.5)*1.2).toFixed(1)}px">${esc(c)}</span>`).join('')}</span>`).join('')}
+let handFont='Kalam';const fontsLoaded=new Set(['Kalam','Inter']);
+function loadFont(f){if(fontsLoaded.has(f))return;fontsLoaded.add(f);const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+'&display=swap';document.head.appendChild(l)}
+function applyFont(f){const x=FONTS.find(z=>z[0]===f)||FONTS[0];handFont=x[0];handJit=x[3];loadFont(x[0]);const r=document.documentElement.style;r.setProperty('--hand',`'${x[0]}',${x[0]==='Inter'?'system-ui,sans-serif':x[0]==='Special Elite'?'monospace':'cursive'}`);r.setProperty('--hs',x[2]);try{localStorage.setItem('exe-font',x[0])}catch(e){}}
+const savePrefs=()=>{if(db&&ME)db.doc(`users/${ME}/private/prefs`).set({skin,board:boardStyle,font:handFont}).catch(()=>{})};
 const BOARDS=[['none','As it is'],['white','Whiteboard'],['chalk','Blackboard']];
 function applyBoard(k){if(!BOARDS.some(x=>x[0]===k))k='none';boardStyle=k;document.documentElement.dataset.board=k;try{localStorage.setItem('exe-board',k)}catch(e){}}
 function applySkin(k){if(!SKINS.some(x=>x[0]===k))k='clean';skin=k;document.documentElement.dataset.skin=k;try{localStorage.setItem('exe-skin',k)}catch(e){}}
-function drawSkins(){document.getElementById('boardGrid').innerHTML=BOARDS.map(([k,l])=>`<button class="skin ${k===boardStyle?'on':''}" data-bstyle="${k}" aria-pressed="${k===boardStyle}"><span class="sw bw-${k}"></span>${l}</button>`).join('');document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
-try{applySkin(localStorage.getItem('exe-skin')||'clean');applyBoard(localStorage.getItem('exe-board')||'none')}catch(e){applySkin('clean')}
+function drawSkins(){FONTS.forEach(x=>loadFont(x[0]));document.getElementById('fontGrid').innerHTML=FONTS.map(([f,l])=>`<button class="fnt ${f===handFont?'on':''}" data-font="${f}" aria-pressed="${f===handFont}" style="font-family:'${f}',cursive">Gym at 7<small>${l}</small></button>`).join('');document.getElementById('boardGrid').innerHTML=BOARDS.map(([k,l])=>`<button class="skin ${k===boardStyle?'on':''}" data-bstyle="${k}" aria-pressed="${k===boardStyle}"><span class="sw bw-${k}"></span>${l}</button>`).join('');document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
+try{applyFont(localStorage.getItem('exe-font')||'Kalam');applySkin(localStorage.getItem('exe-skin')||'clean');applyBoard(localStorage.getItem('exe-board')||'none')}catch(e){applySkin('clean')}
 const findT=id=>S.tasks.find(x=>x.id===id);
 function openSheet(id){pending=id;const k=findT(id);document.getElementById('shQ').textContent=k?k.t:'';sheet.classList.add('open');sheet.querySelector('.opt').focus()}
 function closeSheet(){sheet.classList.remove('open');pending=null;refresh()}
@@ -910,8 +927,9 @@ document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='skinB'){drawSkins();ksheet.classList.add('open');return}
   if(t.id==='skinX'){ksheet.classList.remove('open');refresh();return}
-  if(t.dataset.skin){applySkin(t.dataset.skin);drawSkins();if(db&&ME)db.doc(`users/${ME}/private/prefs`).set({skin,board:boardStyle}).catch(()=>{});return}
-  if(t.dataset.bstyle){applyBoard(t.dataset.bstyle);drawSkins();render();if(db&&ME)db.doc(`users/${ME}/private/prefs`).set({skin,board:boardStyle}).catch(()=>{});return}
+  if(t.dataset.font){applyFont(t.dataset.font);drawSkins();render();savePrefs();return}
+  if(t.dataset.skin){applySkin(t.dataset.skin);drawSkins();if(db&&ME)savePrefs();return}
+  if(t.dataset.bstyle){applyBoard(t.dataset.bstyle);drawSkins();render();if(db&&ME)savePrefs();return}
   if(t.id==='helpB'){hsheet.classList.add('open');return}
   if(t.id==='helpX'){hsheet.classList.remove('open');refresh();return}
   if(t.dataset.v)return go(t.dataset.v);
