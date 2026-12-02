@@ -137,6 +137,10 @@ button.badge{border:0;cursor:pointer}
 .help{width:36px;height:36px;border-radius:50%;background:var(--chip);color:var(--ink);font:900 17px Archivo;flex:none}
 #skinB{font-size:16px}
 :root{--hand:Kalam,cursive}
+.lk{border-bottom:1px solid var(--line)}.lk summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:14px 2px;font:700 16px Inter,sans-serif;color:var(--ink)}
+.lk summary::-webkit-details-marker{display:none}.lk summary span{margin-left:auto;font-weight:500;font-size:14px;color:var(--muted)}
+.lk summary::after{content:'›';font-size:20px;color:var(--muted);transition:transform .2s}.lk[open] summary::after{transform:rotate(90deg)}
+.lk[open]{padding-bottom:8px}
 .fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0 4px}
 .fnt{border:1.5px solid var(--line);border-radius:12px;padding:10px 8px;font-size:21px;line-height:1.2;color:var(--blue);background:var(--board,#fff);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hw{white-space:nowrap}.hw>span{position:relative}
@@ -314,12 +318,9 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
 </div></div>
 <div class="sheet" id="ksheet" role="dialog" aria-modal="true" aria-labelledby="kT"><div class="pn hp">
   <h4 id="kT">Your look</h4><p class="sub" style="margin:0">Only you see your picks. Your crew picks their own.</p>
-  <h5 style="margin:14px 0 0">Today’s board</h5>
-  <div class="skins" id="boardGrid"></div>
-  <h5 style="margin:14px 0 0">Handwriting</h5>
-  <div class="fonts" id="fontGrid"></div>
-  <h5 style="margin:14px 0 0">Background</h5>
-  <div class="skins" id="skinGrid"></div>
+  <details class="lk"><summary>Today’s board<span id="boardCur"></span></summary><div class="skins" id="boardGrid"></div></details>
+  <details class="lk"><summary>Handwriting<span id="fontCur"></span></summary><div class="fonts" id="fontGrid"></div></details>
+  <details class="lk"><summary>Background<span id="skinCur"></span></summary><div class="skins" id="skinGrid"></div></details>
   <button class="btn" id="skinX" style="width:100%;margin-top:10px">Done</button>
 </div></div>
 <div class="sheet" id="vsheet" role="dialog" aria-modal="true" aria-labelledby="vT"><div class="pn hp">
@@ -347,7 +348,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202612020325';
+const APP_VERSION='202612020335';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)&&v>APP_VERSION){const k='exe-upd-'+v,last=+(sessionStorage.getItem(k)||0);
@@ -922,7 +923,7 @@ const savePrefs=()=>{if(db&&ME)db.doc(`users/${ME}/private/prefs`).set({skin,boa
 const BOARDS=[['none','As it is'],['white','Whiteboard'],['chalk','Blackboard']];
 function applyBoard(k){if(!BOARDS.some(x=>x[0]===k))k='none';boardStyle=k;document.documentElement.dataset.board=k;try{localStorage.setItem('exe-board',k)}catch(e){}}
 function applySkin(k){if(!SKINS.some(x=>x[0]===k))k='clean';skin=k;document.documentElement.dataset.skin=k;try{localStorage.setItem('exe-skin',k)}catch(e){}}
-function drawSkins(){FONTS.forEach(x=>loadFont(x[0]));document.getElementById('fontGrid').innerHTML=FONTS.map(([f,l])=>`<button class="fnt ${f===handFont?'on':''}" data-font="${f}" aria-pressed="${f===handFont}" style="font-family:'${f}',cursive">Gym at 7<small>${l}</small></button>`).join('');document.getElementById('boardGrid').innerHTML=BOARDS.map(([k,l])=>`<button class="skin ${k===boardStyle?'on':''}" data-bstyle="${k}" aria-pressed="${k===boardStyle}"><span class="sw bw-${k}"></span>${l}</button>`).join('');document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
+function drawSkins(){FONTS.forEach(x=>loadFont(x[0]));const cur=(id,arr,k)=>{const e=document.getElementById(id);if(e)e.textContent=((arr.find(x=>x[0]===k)||arr[0])[1])};cur('boardCur',BOARDS,boardStyle);cur('fontCur',FONTS,handFont);cur('skinCur',SKINS,skin);document.getElementById('fontGrid').innerHTML=FONTS.map(([f,l])=>`<button class="fnt ${f===handFont?'on':''}" data-font="${f}" aria-pressed="${f===handFont}" style="font-family:'${f}',cursive">Gym at 7<small>${l}</small></button>`).join('');document.getElementById('boardGrid').innerHTML=BOARDS.map(([k,l])=>`<button class="skin ${k===boardStyle?'on':''}" data-bstyle="${k}" aria-pressed="${k===boardStyle}"><span class="sw bw-${k}"></span>${l}</button>`).join('');document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
 try{applyFont(localStorage.getItem('exe-font')||'Kalam');applySkin(localStorage.getItem('exe-skin')||'clean');applyBoard(localStorage.getItem('exe-board')||'none')}catch(e){applySkin('clean')}
 const findT=id=>S.tasks.find(x=>x.id===id);
 function openSheet(id){pending=id;const k=findT(id);document.getElementById('shQ').textContent=k?k.t:'';sheet.classList.add('open');sheet.querySelector('.opt').focus()}
