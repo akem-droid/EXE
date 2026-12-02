@@ -155,4 +155,33 @@ for (const u of users.docs) {
     if (await sendTo(ref, p, { title: '.eXe', body: 'Plan a list upon waking, before acedia awakes.' }, { tag: 'exe-morning' })) amSent++;
   } catch (e) { console.warn('morning push failed', u.id, e.code); }
 }
+// ---- nightly cleanup: delete tasks older than 3 days for everyone, even people who stopped opening the app ----
+// Runs once per day (first run after 4 am Toronto). Hall of Fame nominees are kept. Points history (days) is never touched.
+let cleaned = 0;
+const tor = localParts('America/Toronto');
+const metaRef = db.doc('meta/cleanup');
+const meta = await metaRef.get();
+if (tor.hour >= 4 && (!meta.exists || meta.data().last !== tor.date)) {
+  await metaRef.set({ last: tor.date, at: Date.now() });
+  const d0 = new Date(tor.date + 'T12:00:00Z'); d0.setUTCDate(d0.getUTCDate() - 4); // 4 days back: safe for every time zone
+  const cut = d0.toISOString().slice(0, 10);
+  const f0 = new Date(tor.date + 'T12:00:00Z'); f0.setUTCDate(f0.getUTCDate() - 9);
+  const flagCut = f0.toISOString().slice(0, 10);
+  const del = async (refs) => { for (let i = 0; i < refs.length; i += 400) { const b = db.batch(); refs.slice(i, i + 400).forEach(r => b.delete(r)); await b.commit(); } cleaned += refs.length; };
+  for (const u of users.docs) {
+    try {
+      const crews = Array.isArray(u.data().crews) ? u.data().crews : [];
+      const keep = new Set();
+      for (const cid of crews) { const n = await db.collection(`crews/${cid}/members/${u.id}/noms`).get(); n.docs.forEach(d => keep.add(d.id)); }
+      const old = (await db.collection(`users/${u.id}/tasks`).where('d', '<', cut).get()).docs.filter(d => !keep.has(d.id));
+      await del(old.map(d => d.ref));
+      for (const cid of crews) {
+        const mt = (await db.collection(`crews/${cid}/members/${u.id}/tasks`).where('d', '<', cut).get()).docs.filter(d => !keep.has(d.id));
+        const rx = (await db.collection(`crews/${cid}/members/${u.id}/reacts`).where('d', '<', cut).get()).docs.filter(d => d.data().flag !== true || d.data().d < flagCut);
+        await del([...mt, ...rx].map(d => d.ref));
+      }
+    } catch (e) { console.warn('cleanup failed', u.id, e.message); }
+  }
+}
+console.log(`cleanup deleted ${cleaned} old docs`);
 console.log(`checked ${users.size} users, sent ${sent} reminders, ${rxSent} reaction pings, ${winSent} #1 pings, ${amSent} morning nudges`);
