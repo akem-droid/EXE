@@ -45,7 +45,12 @@ header{position:sticky;top:0;z-index:5;background:var(--bar,var(--bg));-webkit-b
 .sub{color:var(--muted);font-size:14px;margin:4px 0 12px}
 .prog{height:8px;border-radius:9px;background:var(--chip);overflow:hidden;margin-bottom:14px}.prog span{display:block;height:100%;background:var(--blue);transition:width .4s}
 form.add{display:flex;gap:8px;margin-bottom:6px;flex-wrap:wrap}
-form.add input{flex:1 1 200px;font:16px Inter,sans-serif;padding:11px 2px;border-radius:0;border:0;border-bottom:2px solid var(--line);background:transparent;color:var(--ink);min-height:44px}
+form.add input{flex:1 1 120px;min-width:0;font:16px Inter,sans-serif;padding:11px 2px;border-radius:0;border:0;border-bottom:2px solid var(--line);background:transparent;color:var(--ink);min-height:44px}
+.byrow{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:4px 0 2px;font-size:15px;color:var(--ink)}
+.byrow input[type=time]{flex:0 0 auto!important;min-height:40px!important;padding:6px 10px!important;border:0!important;border-radius:10px!important;background:var(--chip)!important;font:600 16px Inter,sans-serif!important}
+.byrow small{flex:1 1 100%;color:var(--muted);font-size:13px}
+.mic.on{background:var(--ink);color:var(--bg)}
+.byt{color:var(--muted)}.byt.ok{color:var(--green);font-weight:600}.byt.late{color:var(--red)}
 form.add select{font:15px Inter;padding:0 10px;border-radius:10px;border:0;background:var(--chip);color:var(--ink);min-height:44px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--board);font-weight:600}
 ul.tasks{list-style:none;margin:6px 0 0;padding:0}
@@ -342,13 +347,14 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202612020249';
+const APP_VERSION='202612020325';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)&&v>APP_VERSION){const k='exe-upd-'+v,last=+(sessionStorage.getItem(k)||0);
     if(Date.now()-last>90e3){sessionStorage.setItem(k,String(Date.now()));location.replace(location.pathname+'?v='+v+location.hash)}}}catch(e){}}
 try{if(/[?&]v=\d{12}/.test(location.search))history.replaceState(null,'',location.pathname+location.hash)}catch(e){}
 try{const hd=()=>{const h=document.querySelector('header');if(h)document.documentElement.style.setProperty('--hh',h.offsetHeight+'px')};addEventListener('load',hd);addEventListener('resize',hd);if(window.ResizeObserver)addEventListener('DOMContentLoaded',()=>{const h=document.querySelector('header');if(h)new ResizeObserver(hd).observe(h);hd()});hd()}catch(e){}
+setInterval(()=>{try{if(phase==='ready'&&S.tasks.some(k=>k.by&&!k.done&&NOW()>k.by&&NOW()-k.by<45e3))refresh()}catch(e){}},30e3);
 checkUpdate();setInterval(checkUpdate,5*60e3);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 const VAPID_KEY='BJkiPBNe7P3As2DcCLBw6oNLB-1fWgoJ1Ak2hoEQ8LXVmsmKi422A9bY4kFZWQ9G8vV5tWoyNoC4tjj4LUURPTE';
 const FB_READY=!!(firebaseConfig&&firebaseConfig.apiKey&&!String(firebaseConfig.apiKey).startsWith('PASTE'));
@@ -404,23 +410,28 @@ function build(){
   S.lost=nomDocs.filter(n=>n.status==='out').map(n=>({id:n.id,u:n.u,nat:n.at,g:n.g}));
   const tasks=[],src=new Map(raw.tasks);if(ME)src.set(ME,raw.mine);
   for(const [u,m] of src){if(!ids.has(u)||!m)continue;for(const [tid,x] of m){if(!okDate(x.d))continue;const a=agg.get(tid)||{fire:[],clap:[],flex:[],lol:[],gem:[],fl:[]};const nd=nomBy.get(tid);
-    tasks.push({id:tid,u,t:str(x.t,90),d:x.d,c:num(x.c),done:x.done===true,diff:Math.max(0,Math.min(3,num(x.diff))),dt:num(x.dt),
+    tasks.push({id:tid,u,t:str(x.t,90),d:x.d,c:num(x.c),done:x.done===true,diff:Math.max(0,Math.min(3,num(x.diff))),dt:num(x.dt),by:num(x.by),
       rc:x.rc&&typeof x.rc==='object'?{note:str(x.rc.note,140),at:num(x.rc.at)}:null,
       re:{fire:a.fire,clap:a.clap,flex:a.flex,lol:a.lol,gem:a.gem},fl:a.fl,nom:!!nd,hof:!!nd&&nd.status==='in'})}}
   tasks.sort((a,b)=>a.c-b.c);S.tasks=tasks;
   const ledger=[],log=[];
-  for(const [u,m] of raw.days){if(!ids.has(u))continue;for(const [d,x] of m){if(!okDate(d)||!Array.isArray(x.ts))continue;for(const e of x.ts){const p=Math.max(0,Math.min(3,num(e&&e.p)));ledger.push({u,d,p,tid:str(e&&e.tid,60)});log.push({u,d,h:str(e&&e.h,16),tid:str(e&&e.tid,60),p,at:num(e&&e.at)})}}}
+  for(const [u,m] of raw.days){if(!ids.has(u))continue;for(const [d,x] of m){if(!okDate(d)||!Array.isArray(x.ts))continue;for(const e of x.ts){const p=Math.max(0,Math.min(3,num(e&&e.p))),b=e&&e.b===1&&p>0?1:0;ledger.push({u,d,p,b,tid:str(e&&e.tid,60)});log.push({u,d,h:str(e&&e.h,16),tid:str(e&&e.tid,60),p,at:num(e&&e.at)})}}}
   S.ledger=ledger;S.log=log;
 }
 
 /* ---------- derived helpers ---------- */
 const name=u=>(S.users.find(x=>x.id===u)||{}).name||names.get(u)||'Someone';
-const sum=(u,f)=>S.ledger.reduce((a,e)=>a+(e.u===u&&(!f||f(e.d))?e.p:0),0);
+const sum=(u,f)=>S.ledger.reduce((a,e)=>a+(e.u===u&&(!f||f(e.d))?e.p+(e.b||0):0),0);
 const life=u=>sum(u);
 const badgeOf=p=>{let b=BADGES[0],i=0;BADGES.forEach((x,j)=>{if(p>=x[1]){b=x;i=j}});return {name:b[0],i}};
 const winF=w=>{const t=today();return w==='day'?d=>d===t:w==='month'?d=>d.slice(0,7)===t.slice(0,7):d=>d>=addDays(t,-364)};
 const canDel=k=>NOW()-(k.c||0)<LOCK;
 const delBtn=k=>canDel(k)?`<button class="lnk" data-del="${esc(k.id)}">remove</button><span>locks in ${Math.max(1,Math.ceil((LOCK-(NOW()-k.c))/60e3))} min</span>`:'';
+const lapsed=k=>!!(k.by&&!k.done&&NOW()>k.by);
+const onTime=k=>!!(k.by&&k.done&&k.dt&&k.dt<=k.by);
+const hm=ms=>{const d=new Date(ms);let h=d.getHours(),m=d.getMinutes();const ap=h<12?'am':'pm';h=h%12||12;return m?`${h}:${String(m).padStart(2,'0')} ${ap}`:`${h} ${ap}`};
+const byTag=k=>!k.by?'':k.done?(onTime(k)?`<span class="byt ok">⏱ on time</span>`:`<span class="byt">⏱ by ${hm(k.by)}</span>`):`<span class="byt">⏱ ${NOW()>k.by?'was due ':'by '}${hm(k.by)}</span>`;
+const ptsTag=k=>`<span class="pts">+${k.diff}${onTime(k)?' +1':''}</span>`;
 const norm=x=>String(x).trim().toLowerCase().replace(/\s+/g,' ');
 /* Banners: surprise flairs from to-do patterns. Specialist sticks while kept up; the rest last about a day. */
 const hourOf=ms=>new Date(ms).getHours()+new Date(ms).getMinutes()/60;
@@ -516,11 +527,11 @@ function taskPut(tid,obj){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).set(
 function taskDel(tid){for(const p of myTaskPaths(tid))w(p,()=>db.doc(p).delete())}
 const myTask=tid=>Object.assign({},raw.mine.get(tid)||{});
 function writeDay(d,mut){const path=`users/${ME}/days/${d}`;return w(path,async()=>{const cur=(raw.days.get(ME)||new Map()).get(d);let ts=(cur&&Array.isArray(cur.ts)?cur.ts:[]).map(x=>Object.assign({},x));ts=mut(ts);await db.doc(path).set({ts})})}
-function addTask(txt,off){const tid=nid();lastAdded=tid;clearTimeout(addTask.f);addTask.f=setTimeout(()=>{lastAdded=null},1500);const d=addDays(today(),off);
+function addTask(txt,off,by){const tid=nid();lastAdded=tid;clearTimeout(addTask.f);addTask.f=setTimeout(()=>{lastAdded=null},1500);const d=addDays(today(),off);
   const n=norm(txt),stuck=new Set([...raw.mine.values()].filter(x=>okDate(x.d)&&x.d<d&&x.done!==true&&norm(x.t)===n).map(x=>x.d)).size;
   if(stuck>=2)coachTip={t:txt.slice(0,90),n:stuck};
-  taskPut(tid,{t:txt.slice(0,90),d,c:NOW(),done:false,diff:0})}
-let coachTip=null,lastAdded=null;
+  const o={t:txt.slice(0,90),d,c:NOW(),done:false,diff:0};if(by)o.by=by;taskPut(tid,o)}
+let coachTip=null,lastAdded=null,byOpen=false,byVal='';
 const tipSeen=id=>{try{return localStorage.getItem(`exe-tip-${id}-${today()}`)==='1'}catch(e){return false}};
 const tipHide=id=>{try{localStorage.setItem(`exe-tip-${id}-${today()}`,'1')}catch(e){}};
 function autoTip(){
@@ -672,15 +683,15 @@ function signIn(){const p=new GoogleAuthProvider();signInWithPopup(auth,p).catch
 function pips(n){return `<span class="pips" aria-label="difficulty ${n}">${[1,2,3].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</span>`}
 function reactSummary(k){const parts=RX.filter(([key])=>k.re[key].length).map(([key,e])=>`${e} ${k.re[key].length}`);
   const fl=k.fl.length?` <span class="flag">🚩 flagged by ${k.fl.map(name).map(esc).join(', ')}</span>`:'';return parts.join(' · ')+fl}
-function myRow(k,past){
+function myRow(k,past){past=past||lapsed(k);
   const st=k.done?'done':past?'missed':'';
-  const meta=k.done?`${pips(k.diff)}<span class="pts">+${k.diff}</span>${reactSummary(k)?`<span>${reactSummary(k)}</span>`:''}${!k.rc&&NOW()-(k.dt||k.c||0)<DAY?`<button class="lnk" data-rc="${esc(k.id)}">add receipt</button>`:''}${past||k.nom?'':`<button class="lnk" data-undo="${esc(k.id)}">undo</button>`}`
-    :past?`<span>missed</span>`:delBtn(k);
+  const meta=k.done?`${pips(k.diff)}${ptsTag(k)}${byTag(k)}${reactSummary(k)?`<span>${reactSummary(k)}</span>`:''}${!k.rc&&NOW()-(k.dt||k.c||0)<DAY?`<button class="lnk" data-rc="${esc(k.id)}">add receipt</button>`:''}${past||k.nom?'':`<button class="lnk" data-undo="${esc(k.id)}">undo</button>`}`
+    :past?`<span>missed</span>${byTag(k)}`:byTag(k)+delBtn(k);
   return `<li class="task ${st} ${k.id===lastAdded&&!k.done?'fresh':''}"><button class="x" ${k.done||past?'disabled':''} data-x="${esc(k.id)}" aria-label="${k.done?'done':'cross off'}">${k.done?'✕':past?'–':''}</button>
     <div class="body"><div class="tt">${hand(k.t)}</div><div class="meta">${meta}</div>${k.done?rcHtml(k)+hofLine(k):''}</div></li>`}
-function friendRow(k,past){
+function friendRow(k,past){past=past||lapsed(k);
   const st=k.done?'done':past?'missed':'';
-  const meta=k.done?`${pips(k.diff)}<span class="pts">+${k.diff}</span>`:past?'<span>missed</span>':'<span>in progress</span>';
+  const meta=k.done?`${pips(k.diff)}${ptsTag(k)}${byTag(k)}`:past?'<span>missed</span>':`<span>in progress</span>${byTag(k)}`;
   const lockG=k.nom||k.hof;
   const rx=k.done&&raw.members.has(ME)?`<div class="reacts">${RX.map(([key,e])=>`<button class="rx ${k.re[key].includes(ME)?'on':''} ${key==='gem'&&lockG?'lock':''}" data-rx="${key}" data-id="${esc(k.id)}" aria-label="react ${key}">${e} ${k.re[key].length||''}${key==='gem'&&lockG?' 🔒':''}</button>`).join('')}
     <button class="rx fl ${k.fl.includes(ME)?'on':''}" data-fl="${esc(k.id)}" aria-label="flag rating">🚩 ${k.fl.length||''}</button></div>`:'';
@@ -782,7 +793,7 @@ function vToday(){
   const t=today(), tw=addDays(t,1), mine=S.tasks.filter(k=>k.u===ME), open=new Date().getHours()>=18;
   const seg=`<div class="seg" role="tablist"><button role="tab" data-day="today" class="${dayTab==='today'?'on':''}" aria-selected="${dayTab==='today'}">Today</button><button role="tab" data-day="tomorrow" class="${dayTab==='tomorrow'?'on':''}" aria-selected="${dayTab==='tomorrow'}">Tomorrow${open?'':' 🔒'}</button></div>`;
   const sg=suggestions(dayTab==='tomorrow'?tw:t);
-  const form=`<form class="add" id="addF"><input id="addT" maxlength="90" placeholder="Write a task on the board…" aria-label="New task" autocomplete="off">${SR&&!(isIOS&&standalone)?'<button class="btn mic" type="button" id="micB" aria-label="Say your day">🎙️</button>':''}<button class="btn" type="submit">Add</button></form>${sg.length?`<div class="again"><span>⟳ again</span>${sg.map(x=>`<button class="ag" data-again="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}`;
+  const form=`<form class="add" id="addF"><input id="addT" maxlength="90" placeholder="Write a task…" aria-label="New task" autocomplete="off">${SR&&!(isIOS&&standalone)?'<button class="btn mic" type="button" id="micB" aria-label="Say your day">🎙️</button>':''}<button class="btn mic ${byOpen?'on':''}" type="button" id="byB" aria-label="Set a time to finish by">⏱</button><button class="btn" type="submit">Add</button>${byOpen?`<div class="byrow"><span>Finish by</span><input type="time" id="addBy" value="${esc(byVal)}" aria-label="Finish by"><small>Done in time: +1 point. Not done by then: missed. Locks with the task.</small></div>`:''}</form>${sg.length?`<div class="again"><span>⟳ again</span>${sg.map(x=>`<button class="ag" data-again="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}`;
   if(dayTab==='tomorrow'){
     const tm=mine.filter(k=>k.d===tw);
     return `${seg}<section class="board"><h1 class="date">${esc(nice(tw))}</h1>
@@ -917,11 +928,11 @@ const findT=id=>S.tasks.find(x=>x.id===id);
 function openSheet(id){pending=id;const k=findT(id);document.getElementById('shQ').textContent=k?k.t:'';sheet.classList.add('open');sheet.querySelector('.opt').focus()}
 function closeSheet(){sheet.classList.remove('open');pending=null;refresh()}
 function complete(d){
-  const k=findT(pending);sheet.classList.remove('open');pending=null;if(!k||k.u!==ME||k.done)return refresh();
-  const before=badgeOf(life(ME)).i,tb=bannerKey(ME);
+  const k=findT(pending);sheet.classList.remove('open');pending=null;if(!k||k.u!==ME||k.done)return refresh();if(lapsed(k)){toast(`Missed: it was due by ${hm(k.by)}`);return refresh()}
+  const before=badgeOf(life(ME)).i,tb=bannerKey(ME);k.dt0=NOW();
   taskPut(k.id,Object.assign(myTask(k.id),{done:true,diff:d,dt:NOW()}));remember(k.t);
-  writeDay(k.d,ts=>ts.filter(x=>x.tid!==k.id).concat({tid:k.id,h:hashT(k.t),p:d,at:NOW()})).then(()=>{build();const af=badgeOf(life(ME)),ta=bannerKey(ME),nb=bannersOf(ME);
-    toast(af.i>before?`Promoted to ${af.name}!`:ta&&ta!==tb?`New banner: ${(nb.daily&&!tb.includes(nb.daily.k)?nb.daily:nb.spec).e} ${(nb.daily&&!tb.includes(nb.daily.k)?nb.daily:nb.spec).label}`:`+${d}: executed`)});
+  writeDay(k.d,ts=>ts.filter(x=>x.tid!==k.id).concat(Object.assign({tid:k.id,h:hashT(k.t),p:d,at:NOW()},k.by&&NOW()<=k.by?{b:1}:{}))).then(()=>{build();const af=badgeOf(life(ME)),ta=bannerKey(ME),nb=bannersOf(ME);
+    toast(af.i>before?`Promoted to ${af.name}!`:ta&&ta!==tb?`New banner: ${(nb.daily&&!tb.includes(nb.daily.k)?nb.daily:nb.spec).e} ${(nb.daily&&!tb.includes(nb.daily.k)?nb.daily:nb.spec).label}`:`+${d}${k.by&&k.dt0<=k.by?' +1 on time':''}: executed`)});
 }
 function openRc(id){rcFor=id;const k=findT(id);document.getElementById('rsQ').textContent=k?k.t:'';document.getElementById('rsN').value='';rsheet.classList.add('open');document.getElementById('rsN').focus()}
 function closeRc(){rsheet.classList.remove('open');rcFor=null;refresh()}
@@ -974,6 +985,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.lb){lbWin=t.dataset.lb;render();return}
   if(t.dataset.day){dayTab=t.dataset.day;render();return}
   if(!db||!ME||phase!=='ready')return;
+  if(t.id==='byB'){const bi=document.getElementById('addBy'),keep=document.getElementById('addT').value;if(bi)byVal=bi.value;byOpen=!byOpen;render();const ti=document.getElementById('addT');if(ti)ti.value=keep;const b2=document.getElementById('addBy');if(b2){if(!b2.value){const d=new Date(NOW()+2*3600e3);d.setMinutes(0);b2.value=`${String(d.getHours()).padStart(2,'0')}:00`}b2.focus()}return}
   if(t.dataset.x)return openSheet(t.dataset.x);
   if(t.dataset.d&&sheet.classList.contains('open'))return complete(+t.dataset.d);
   if(t.id==='shCancel')return closeSheet();
@@ -998,7 +1010,9 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='addF')return;e.preventDefault();if(!db||!ME||phase!=='ready')return;
   const inp=document.getElementById('addT'),txt=inp.value.trim();if(!txt)return;
   const off=dayTab==='tomorrow'?1:0;if(off&&new Date().getHours()<18){toast('Tomorrow opens at 6 pm');return}
-  addTask(txt,off);inp.value='';toast(off?'Added to tomorrow':'On the board');
+  let by=0;const bi=document.getElementById('addBy');if(byOpen&&bi&&bi.value){const [H,M]=bi.value.split(':').map(Number);const dt=new Date();dt.setDate(dt.getDate()+off);dt.setHours(H,M,0,0);by=dt.getTime();
+    if(by<=NOW()+5*60e3){toast('Pick a time later than now');return}byVal=bi.value}
+  addTask(txt,off,by);inp.value='';toast(by?`On the board · by ${hm(by)}`:off?'Added to tomorrow':'On the board');
 });
 
 (function boot(){

@@ -102,7 +102,7 @@ const dayPts = new Map();
 const ptsOn = async (uid, date) => {
   const k = uid + '|' + date; if (dayPts.has(k)) return dayPts.get(k);
   const s = await db.doc(`users/${uid}/days/${date}`).get();
-  const v = s.exists && Array.isArray(s.data().ts) ? s.data().ts.reduce((a, e) => a + Math.max(0, Math.min(3, +e.p || 0)), 0) : 0;
+  const v = s.exists && Array.isArray(s.data().ts) ? s.data().ts.reduce((a, e) => a + Math.max(0, Math.min(3, +e.p || 0)) + (e.b === 1 && +e.p > 0 ? 1 : 0), 0) : 0;
   dayPts.set(k, v); return v;
 };
 const crewCache = new Map();
