@@ -326,7 +326,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202611301922';
+const APP_VERSION='202612012349';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)&&v>APP_VERSION){const k='exe-upd-'+v,last=+(sessionStorage.getItem(k)||0);
@@ -792,7 +792,8 @@ function addPeople(){
   const link=crewDoc&&crewDoc.code?`${location.origin}${location.pathname}#join=${CID}.${crewDoc.code}`:'';
   return `<section class="board addp"><h2 style="margin-top:0">＋ Add people</h2>
   ${link?`<p class="sub">Send this link. They open it, sign in with Google and tap Join. Newcomers keep whatever rank they already have.</p>
-  <p class="invite"><code>${esc(link)}</code></p><p><button class="btn" id="copyInv">Copy invite link</button>${OWNER?` <button class="lnk" id="newInv">${armed==='newinv'?'Tap again: old links stop working':'Make a new link'}</button>`:''}</p>`
+  <p class="invite"><code>${esc(link)}</code></p><p><button class="btn" id="copyInv">Copy invite link</button>${OWNER?` <button class="lnk" id="newInv">${armed==='newinv'?'Tap again: old links stop working':'Make a new link'}</button>`:''}</p>
+  <p class="sub" style="margin-top:18px">Want them to run their own crew instead? <button class="lnk" id="copyApp">Copy the plain .eXe link</button></p>`
   :'<p class="sub">Loading the invite link…</p>'}
   ${OWNER?'':`<p style="margin-top:14px"><button class="lnk" id="leaveB" style="color:var(--red)">${armed==='leave'?'Tap again to leave this crew':'Leave this crew'}</button></p>`}</section>`}
 function vCrew(){
@@ -934,6 +935,7 @@ document.addEventListener('click',e=>{
   if(t.id==='leaveB'){if(armed!=='leave'){armed='leave';render();return}armed=null;leaveCrew();return}
   if(t.id==='delAcct'){const m=document.getElementById('delMsg');if(m.hidden){m.hidden=false;return}return deleteAccount()}
   if(t.id==='signOut'){hsheet.classList.remove('open');signOut(auth).then(()=>location.reload());return}
+  if(t.id==='copyApp'){const link=`${location.origin}${location.pathname}`;if(navigator.share){navigator.share({title:'.eXe',text:'.eXe: the to-do app for procrastinators. Start your own crew.',url:link}).catch(()=>{});return}(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast('.eXe link copied')).catch(()=>toast(link));return}
   if(t.id==='copyInv'){const link=`${location.origin}${location.pathname}#join=${CID}.${crewDoc&&crewDoc.code}`;(navigator.clipboard?navigator.clipboard.writeText(link):Promise.reject()).then(()=>toast('Invite link copied')).catch(()=>toast('Press and hold the link to copy it'));return}
   if(t.id==='newInv'&&OWNER){if(armed!=='newinv'){armed='newinv';render();return}armed=null;db.doc(`crews/${CID}`).update({code:randCode()}).then(()=>toast('New link ready. Old links are dead.'));return}
   if(t.id==='micB')return startVoice();
