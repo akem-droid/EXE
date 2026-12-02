@@ -165,6 +165,10 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 :root[data-skin=chalk] .seg button.on{background:#3a5044;box-shadow:none}
 .sw-board,:root[data-skin=board] body{background-color:#fbfbf8;background-image:linear-gradient(#e6ebf2 1px,transparent 1px),linear-gradient(90deg,#e6ebf2 1px,transparent 1px);background-size:26px 26px}
 .sw-notebook,:root[data-skin=notebook] body{background-color:#fffefa;background-image:linear-gradient(90deg,transparent 6px,#f3b6b0 6px,#f3b6b0 8px,transparent 8px),repeating-linear-gradient(transparent 0 31px,#d6e4f5 31px 32px)}
+.sw-purple,:root[data-skin=purple] body{background:linear-gradient(170deg,#e6dcff 0%,#f3eeff 45%,#fbf9ff 100%) fixed}
+.sw-pink,:root[data-skin=pink] body{background:linear-gradient(170deg,#ffdbe7 0%,#fff0f5 45%,#fffafc 100%) fixed}
+:root[data-skin=purple]{--bar:rgba(243,238,255,.85);--chip:#e7defc}
+:root[data-skin=pink]{--bar:rgba(255,240,245,.85);--chip:#fbe1ea}
 .sw-mint,:root[data-skin=mint] body{background:linear-gradient(170deg,#dff7ea 0%,#f4fcf7 45%,#ffffff 100%) fixed}
 .sw-sunrise,:root[data-skin=sunrise] body{background:linear-gradient(170deg,#ffe2cf 0%,#ffeef2 50%,#fffaf6 100%) fixed}
 .sw-sky,:root[data-skin=sky] body{background:linear-gradient(170deg,#d6ebff 0%,#eef6ff 50%,#ffffff 100%) fixed}
@@ -336,7 +340,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202612020245';
+const APP_VERSION='202612020247';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)&&v>APP_VERSION){const k='exe-upd-'+v,last=+(sessionStorage.getItem(k)||0);
@@ -891,7 +895,7 @@ function addVoice(){
   items.forEach(x=>addTask(x,off));vsheet.classList.remove('open');toast(`${items.length} task${items.length===1?'':'s'} on the board`);refresh()}
 document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.vi!==undefined)vItems[+e.target.dataset.vi]=e.target.value});
 const sheet=document.getElementById('sheet'),rsheet=document.getElementById('rsheet'),hsheet=document.getElementById('hsheet'),ksheet=document.getElementById('ksheet'),vsheet=document.getElementById('vsheet'),nsheet=document.getElementById('nsheet');
-const SKINS=[['clean','Clean (as it is)'],['marker','Whiteboard'],['chalk','Chalkboard'],['board','Grid'],['notebook','Notebook'],['mint','Mint'],['sunrise','Sunrise'],['sky','Sky'],['gold','Gold rush'],['confetti','Confetti'],['matrix','Matrix']];
+const SKINS=[['clean','Clean (as it is)'],['marker','Whiteboard'],['chalk','Chalkboard'],['board','Grid'],['notebook','Notebook'],['mint','Mint'],['purple','Purple'],['pink','Pastel pink'],['sunrise','Sunrise'],['sky','Sky'],['gold','Gold rush'],['confetti','Confetti'],['matrix','Matrix']];
 let skin='clean',boardStyle='none';
 const FONTS=[['Kalam','As it is',1,0],['Caveat','Quick notes',1.15,1],['Nanum Pen Script','Pen',1.3,1],['Reenie Beanie','Ballpoint',1.3,1],['Covered By Your Grace','Marker',1.12,1],['Shadows Into Light','Pencil',1.08,1],['Gloria Hallelujah','Loopy',.9,1],['Nothing You Could Do','Scribble',.88,1],['Homemade Apple','Cursive',.8,1],['Permanent Marker','Sharpie',.92,1],['Special Elite','Typewriter',.95,0],['Inter','Typed',.92,0]];
 let handJit=0;
