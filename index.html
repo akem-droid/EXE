@@ -176,6 +176,7 @@ html,body{min-height:100%}body{min-height:100vh;min-height:100dvh;background-att
 .sw-notebook,:root[data-skin=notebook] body{background-color:#fffefa;background-image:linear-gradient(90deg,transparent 6px,#f3b6b0 6px,#f3b6b0 8px,transparent 8px),repeating-linear-gradient(transparent 0 31px,#d6e4f5 31px 32px)}
 :root[data-skin=custom] body{background:linear-gradient(170deg,var(--c1) 0%,var(--c2) 45%,var(--c3) 100%) fixed}
 .sw-custom{background:conic-gradient(from 0deg,hsl(0 85% 75%),hsl(60 85% 75%),hsl(120 85% 75%),hsl(180 85% 75%),hsl(240 85% 75%),hsl(300 85% 75%),hsl(360 85% 75%))}
+.vtag{text-align:center;font-size:11px;color:var(--muted);margin:8px 0 0}
 .cpick{display:grid;gap:14px;padding:8px 2px 6px}.cpick label{display:grid;gap:8px;font:600 14px Inter,sans-serif;color:var(--ink)}
 .cpick input[type=range]{touch-action:none;-webkit-appearance:none;appearance:none;width:100%;height:28px;border-radius:999px;margin:0;border:1px solid var(--line)}
 .cpick .hue{background:linear-gradient(90deg,hsl(0 90% 60%),hsl(60 90% 60%),hsl(120 90% 60%),hsl(180 90% 60%),hsl(240 90% 60%),hsl(300 90% 60%),hsl(360 90% 60%))}
@@ -331,7 +332,7 @@ nav.tabs b.spark,nav.tabs button.on b.spark{position:relative;color:var(--gold);
   <details class="lk"><summary>Background<span id="skinCur"></span></summary><div class="skins" id="skinGrid"></div><div class="cpick" id="cPick" hidden>
     <label>Colour<input type="range" id="cHue" min="0" max="359" step="1" class="hue" aria-label="Colour"></label>
     <label>Intensity<input type="range" id="cInt" min="0" max="100" step="1" class="int" aria-label="Intensity"></label></div></details>
-  <button class="btn" id="skinX" style="width:100%;margin-top:10px">Done</button>
+  <button class="btn" id="skinX" style="width:100%;margin-top:10px">Done</button><p class="vtag" id="vTag"></p>
 </div></div>
 <div class="sheet" id="vsheet" role="dialog" aria-modal="true" aria-labelledby="vT"><div class="pn hp">
   <h4 id="vT">🎙️ Say your day</h4><p class="sub" id="vStat" aria-live="polite">Listening…</p>
@@ -358,7 +359,7 @@ const firebaseConfig = {
   messagingSenderId: "945381896981",
   appId: "1:945381896981:web:4a53df647c56b36eddaf1c"
 };
-const APP_VERSION='202612022322';
+const APP_VERSION='202612022323';
 /* auto-update: if a newer version is published, reload once (home-screen apps cache old versions) */
 async function checkUpdate(){try{const r=await fetch('version.txt?'+Date.now(),{cache:'no-store'});const v=(await r.text()).trim();
   if(v&&v!==APP_VERSION&&/^\d{12}$/.test(v)&&v>APP_VERSION){const k='exe-upd-'+v,last=+(sessionStorage.getItem(k)||0);
@@ -942,7 +943,7 @@ function paintCustom(){const r=document.documentElement.style,on=skin==='custom'
   r.setProperty('--board',`hsl(${h} ${Math.round(S*.6)}% ${Math.round(99-6*i)}%)`);r.setProperty('--line',`hsl(${h} ${Math.round(S*.5)}% ${Math.round(82-14*i)}%)`);r.setProperty('--muted',`hsl(${h} 18% ${Math.round(42-12*i)}%)`);
   if(document.body)document.body.style.background=`linear-gradient(170deg,hsl(${h} ${S}% ${Math.round(93-30*i)}%) 0%,hsl(${h} ${S}% ${Math.round(96-24*i)}%) 45%,hsl(${h} ${S}% ${Math.round(99-15*i)}%) 100%) fixed`}
 function saveCol(){try{localStorage.setItem('exe-col',JSON.stringify({h:cHue,i:cInt}))}catch(e){}clearTimeout(saveCol.t);saveCol.t=setTimeout(savePrefs,600)}
-function drawSkins(){FONTS.forEach(x=>loadFont(x[0]));const cur=(id,arr,k)=>{const e=document.getElementById(id);if(e)e.textContent=((arr.find(x=>x[0]===k)||arr[0])[1])};cur('boardCur',BOARDS,boardStyle);cur('fontCur',FONTS,handFont);cur('skinCur',SKINS,skin);const cp=document.getElementById('cPick');if(cp){cp.hidden=skin!=='custom';document.getElementById('cHue').value=cHue;document.getElementById('cInt').value=cInt;document.getElementById('cInt').style.setProperty('--h',cHue)}document.getElementById('fontGrid').innerHTML=FONTS.map(([f,l])=>`<button class="fnt ${f===handFont?'on':''}" data-font="${f}" aria-pressed="${f===handFont}" style="font-family:'${f}',cursive">Gym at 7<small>${l}</small></button>`).join('');document.getElementById('boardGrid').innerHTML=BOARDS.map(([k,l])=>`<button class="skin ${k===boardStyle?'on':''}" data-bstyle="${k}" aria-pressed="${k===boardStyle}"><span class="sw bw-${k}"></span>${l}</button>`).join('');document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
+function drawSkins(){const vt=document.getElementById('vTag');if(vt)vt.textContent='v'+APP_VERSION.slice(4);FONTS.forEach(x=>loadFont(x[0]));const cur=(id,arr,k)=>{const e=document.getElementById(id);if(e)e.textContent=((arr.find(x=>x[0]===k)||arr[0])[1])};cur('boardCur',BOARDS,boardStyle);cur('fontCur',FONTS,handFont);cur('skinCur',SKINS,skin);const cp=document.getElementById('cPick');if(cp){cp.hidden=skin!=='custom';document.getElementById('cHue').value=cHue;document.getElementById('cInt').value=cInt;document.getElementById('cInt').style.setProperty('--h',cHue)}document.getElementById('fontGrid').innerHTML=FONTS.map(([f,l])=>`<button class="fnt ${f===handFont?'on':''}" data-font="${f}" aria-pressed="${f===handFont}" style="font-family:'${f}',cursive">Gym at 7<small>${l}</small></button>`).join('');document.getElementById('boardGrid').innerHTML=BOARDS.map(([k,l])=>`<button class="skin ${k===boardStyle?'on':''}" data-bstyle="${k}" aria-pressed="${k===boardStyle}"><span class="sw bw-${k}"></span>${l}</button>`).join('');document.getElementById('skinGrid').innerHTML=SKINS.map(([k,l])=>`<button class="skin ${k===skin?'on':''}" data-skin="${k}" aria-pressed="${k===skin}"><span class="sw sw-${k}"></span>${l}</button>`).join('')}
 try{applyFont(localStorage.getItem('exe-font')||'Kalam');applySkin(localStorage.getItem('exe-skin')||'clean');applyBoard(localStorage.getItem('exe-board')||'none')}catch(e){applySkin('clean')}
 const findT=id=>S.tasks.find(x=>x.id===id);
 function openSheet(id){pending=id;const k=findT(id);document.getElementById('shQ').textContent=k?k.t:'';sheet.classList.add('open');sheet.querySelector('.opt').focus()}
